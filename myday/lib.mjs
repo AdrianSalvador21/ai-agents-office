@@ -6,7 +6,8 @@ import { fileURLToPath } from 'node:url';
 import { execFile } from 'node:child_process';
 
 export const HERE = path.dirname(fileURLToPath(import.meta.url));
-export const ROOT = path.resolve(HERE, '..', '..');
+import { STRATIS_ROOT } from '../config.mjs';
+export const ROOT = STRATIS_ROOT; // the Stratis workspace (features/, scripts/, repositories/)
 export const LOCAL = process.env.LOCALAPPDATA || path.join(process.env.USERPROFILE || '', 'AppData', 'Local');
 export const OFFICE_DIR = path.join(LOCAL, 'stratis-office');
 export const MYDAY_DIR = path.join(OFFICE_DIR, 'myday');

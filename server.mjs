@@ -14,11 +14,12 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { execFile } from 'node:child_process';
 import { createConsole } from './console.mjs';
+import { STRATIS_ROOT, STRATIS_WORKSPACE } from './config.mjs';
 import { createMyDay } from './myday/api.mjs';
 import { createLibrary, prefetch as prefetchBooks } from './library/library.mjs';
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
-const ROOT = path.resolve(HERE, '..');
+const ROOT = STRATIS_ROOT; // the Stratis workspace (config.mjs), not this folder
 const PUBLIC = path.join(HERE, 'public');
 const PORT = Number(process.env.PORT) || 4173;
 const HOST = '127.0.0.1';
@@ -753,6 +754,7 @@ setTimeout(() => { prefetchBooks(); }, 5000).unref(); // bookshelf: download the
 
 server.listen(PORT, HOST, () => {
   console.log(`Adrian's Office en ${ORIGIN}  (solo local; Ctrl+C para salir)`);
+  console.log(`Workspace de Stratis: ${STRATIS_WORKSPACE || '(no encontrado: los datos de Stratis saldrán vacíos)'}`);
   console.log(`Abre esta URL (incluye el token de la consola, válido mientras este proceso siga vivo):`);
   console.log(`  ${ORIGIN}/?k=${konsole.token}`);
   if (!konsole.claudeBin) console.log('Aviso: no se encontró el CLI de claude; la Consola no podrá iniciar conversaciones.');

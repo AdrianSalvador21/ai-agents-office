@@ -15,9 +15,11 @@ Los colores son neutros, un solo naranja de acento y rojo solo para fallas. El t
 ## Cómo correrlo
 
 ```bash
-node dashboard/server.mjs          # http://127.0.0.1:4173
-PORT=5000 node dashboard/server.mjs
+node server.mjs                    # http://127.0.0.1:4173
+PORT=5000 node server.mjs
 ```
+
+**Dónde está el workspace de Stratis.** El tablero lee specs, scripts del triage, repos, skills y MCP del workspace de Stratis (`config.mjs`). Lo busca en este orden: la variable `STRATIS_WORKSPACE`, `office.config.json` → `businesses.stratis.workspace` (archivo local que no se sube; copia `office.config.example.json`), la carpeta hermana `../stratis-workspace` y, por último, la carpeta de arriba (el acomodo anterior, `stratis-workspace/dashboard`). Al arrancar imprime cuál usó. Los datos personales (token de Jira, registros, dailies, horas, libros) siguen en `%LOCALAPPDATA%`, fuera de los dos repos.
 
 Al arrancar, el servidor imprime una dirección con un token (`http://127.0.0.1:4173/?k=...`). Ábrela así para usar la Consola. El token cambia cada vez que arrancas el servidor. La página lo guarda solo en esa pestaña y lo quita de la barra de direcciones.
 
@@ -25,7 +27,7 @@ Requiere Node 20 o más reciente y ninguna dependencia de npm. El navegador nece
 
 - `http://127.0.0.1:4173/?mock=1` muestra datos de ejemplo animados.
 - La página consulta `/api/summary` cada 15 s. Si el servidor no responde al abrir la página, cambia a datos de ejemplo.
-- `node dashboard/build-preview.mjs` regenera `preview/index.html`, una sola página autocontenida con datos de ejemplo.
+- `node build-preview.mjs` regenera `preview/index.html`, una sola página autocontenida con datos de ejemplo.
 
 ## Qué lee
 
