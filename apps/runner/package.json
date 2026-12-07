@@ -1,0 +1,13 @@
+{
+  "name": "@office/runner",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "tsx watch src/main.ts",
+    "start": "tsx src/main.ts",
+    "myday": "tsx ../../businesses/stratis/src/runner/myday/cli.ts",
+    "typecheck": "tsc -p ."
+  },
+  "dependencies": { "@office/core": "*", "@office/business-stratis": "*", "tsx": "^4.20.6" },
+  "devDependencies": { "@types/node": "^24.0.0" }
+}
