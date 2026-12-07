@@ -1,0 +1,12 @@
+{
+  "note": "Lista inicial de la biblioteca. Solo obras de dominio público en México (autor y traductor muertos antes de 1926; la ley mexicana protege 100 años tras la muerte). id = número de Project Gutenberg.",
+  "books": [
+    { "id": 19898, "title": "La Edad de Oro", "author": "José Martí", "died": 1895, "kind": "Cuentos y artículos", "blurb": "La revista que Martí escribió para niños: cuentos, poemas y relatos cortos." },
+    { "id": 53552, "title": "Obras escogidas", "author": "Gustavo Adolfo Bécquer", "died": 1870, "kind": "Leyendas y rimas", "blurb": "Sus leyendas de misterio (cada una se lee en un rato) y las Rimas." },
+    { "id": 52894, "title": "Azul...", "author": "Rubén Darío", "died": 1916, "kind": "Cuentos y poemas", "blurb": "El libro que inauguró el modernismo: cuentos cortos y poemas en prosa." },
+    { "id": 55514, "title": "Cuentos de amor", "author": "Emilia Pardo Bazán", "died": 1921, "kind": "Cuentos", "blurb": "Cuentos breves sobre el amor en todas sus formas." },
+    { "id": 21282, "title": "Tradiciones peruanas", "author": "Ricardo Palma", "died": 1919, "kind": "Relatos", "blurb": "Historias cortas, con humor, de la Lima colonial." },
+    { "id": 61202, "title": "Novelas ejemplares", "author": "Miguel de Cervantes", "died": 1616, "kind": "Novelas cortas", "blurb": "Doce novelas cortas del autor del Quijote." },
+    { "id": 2000, "title": "Don Quijote", "author": "Miguel de Cervantes", "died": 1616, "kind": "Novela", "blurb": "La novela completa, para leer por capítulos." }
+  ]
+}
