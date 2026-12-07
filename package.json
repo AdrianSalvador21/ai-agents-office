@@ -1,0 +1,25 @@
+{
+  "name": "ai-agents-office",
+  "private": true,
+  "type": "module",
+  "description": "Adrian's Office: an isometric 3D office whose characters are AI agents, one office per business.",
+  "workspaces": [
+    "apps/*",
+    "packages/*",
+    "businesses/*"
+  ],
+  "engines": {
+    "node": ">=20.19"
+  },
+  "scripts": {
+    "dev": "concurrently -n runner,web -c yellow,cyan \"npm run dev -w @office/runner\" \"npm run dev -w @office/web\"",
+    "build": "npm run build -w @office/web",
+    "start": "npm run start -w @office/runner",
+    "typecheck": "npm run typecheck --workspaces --if-present",
+    "myday": "npm run myday -w @office/runner --"
+  },
+  "devDependencies": {
+    "concurrently": "^9.2.1",
+    "typescript": "^7.0.2"
+  }
+}
