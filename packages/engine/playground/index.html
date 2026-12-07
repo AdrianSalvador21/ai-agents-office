@@ -1,0 +1,36 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Office engine playground</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=IBM+Plex+Sans:wght@400;500;600&family=Pixelify+Sans:wght@400;600&display=swap">
+<style>
+  /* The host tokens the office CSS expects (copied from the app's styles.css). */
+  :root {
+    color-scheme: light;
+    --bg: #10121a;
+    --line: #2b3042;
+    --office-bg: #0b0d13;
+    --font-display: "Pixelify Sans", "Courier New", monospace;
+    --font-body: "IBM Plex Sans", "Segoe UI", system-ui, sans-serif;
+    --font-mono: "IBM Plex Mono", ui-monospace, Consolas, monospace;
+  }
+  html, body { height: 100%; }
+  [hidden] { display: none !important; }
+  body { margin: 0; background: var(--bg); font: 14px/1.5 var(--font-body); -webkit-font-smoothing: antialiased; }
+  * { box-sizing: border-box; }
+  button, input, textarea { font: inherit; color: inherit; }
+  button { cursor: pointer; }
+  #office { height: 100%; }
+</style>
+</head>
+<body>
+  <div class="office" id="office" aria-label="Oficina en pixel art con los agentes de automatización">
+    <div class="office-title">Adrian's Office<small>stratis · automatización IA</small><small class="hint">Arrastra · rueda o pellizco = zoom · doble clic en una sala · Q/E giran</small></div>
+  </div>
+  <script type="module" src="./main.ts"></script>
+</body>
+</html>

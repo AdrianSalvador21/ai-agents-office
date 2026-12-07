@@ -1,6 +1,6 @@
 # Adrian's Office
 
-Tablero local de la automatización IA del workspace. A la izquierda, una oficina isométrica en 3D (three.js) con look pixel art, cinco agentes y Adrian (CEO). A la derecha, el panel, con una barra fija (Jira, sesiones activas, próxima corrida del triage, cupo diario, tema claro/oscuro y Minimizar) y cinco secciones:
+Tablero local de la automatización IA del workspace. A la izquierda, una oficina isométrica en 3D (three.js) con look pixel art, sus agentes y Adrian. A la derecha, el panel, con una barra fija (Jira, sesiones activas, próxima corrida del triage, cupo diario, tema claro/oscuro y Minimizar) y cinco secciones:
 
 - **Hoy**: "Necesita tu atención" (fallas, conversaciones de la Consola que esperan tu respuesta, ramas subidas con el PR por confirmar y tickets con dudas resueltas), el pipeline de tickets en 6 etapas, los specs abiertos, las corridas de hoy y la última actividad ("ver todo" abre la bitácora completa con filtro por origen).
 - **Tickets**: agrupados por lo que les falta, con filtro por etapa y búsqueda. "Copiar PR" copia el título y la descripción del PR de AutoImpl.
@@ -14,20 +14,42 @@ Los colores son neutros, un solo naranja de acento y rojo solo para fallas. El t
 
 ## Cómo correrlo
 
+Requiere Node 20.19 o más reciente (recomendado 24).
+
 ```bash
-node server.mjs                    # http://127.0.0.1:4173
-PORT=5000 node server.mjs
+npm install
+npm run dev        # desarrollo: runner en 127.0.0.1:4173 + Vite en 127.0.0.1:5173 (abre la URL "modo desarrollo" que imprime)
+npm run build      # compila la página a apps/web/dist
+npm start          # producción: el runner sirve apps/web/dist y la API en http://127.0.0.1:4173
+PORT=5000 npm start
+npm run typecheck  # TypeScript de todos los paquetes
 ```
 
-**Dónde está el workspace de Stratis.** El tablero lee specs, scripts del triage, repos, skills y MCP del workspace de Stratis (`config.mjs`). Lo busca en este orden: la variable `STRATIS_WORKSPACE`, `office.config.json` → `businesses.stratis.workspace` (archivo local que no se sube; copia `office.config.example.json`), la carpeta hermana `../stratis-workspace` y, por último, la carpeta de arriba (el acomodo anterior, `stratis-workspace/dashboard`). Al arrancar imprime cuál usó. Los datos personales (token de Jira, registros, dailies, horas, libros) siguen en `%LOCALAPPDATA%`, fuera de los dos repos.
+En desarrollo, Vite reenvía `/api` al runner; el runner acepta además los orígenes de `OFFICE_DEV_ORIGINS` (por omisión `http://127.0.0.1:5173,http://localhost:5173`; vacío = ninguno).
+
+## Estructura
+
+Un monorepo de npm workspaces organizado por negocio, todo en TypeScript:
+
+| Carpeta | Qué es |
+|---|---|
+| `apps/web` | La página: React 19 + Vite. Panel (Hoy, Trabajo, Equipo, Mi día), conversación, biblioteca. |
+| `apps/runner` | El servidor local (Node + tsx): API, consola de skills, sesiones en vivo, biblioteca. No sabe nada de Stratis. |
+| `packages/core` | Contratos compartidos: el manifest de una oficina, el contrato del motor 3D y los tipos de la API. |
+| `packages/engine` | La oficina 3D (three.js): `createOffice(contenedor, manifest)`. Tiene su playground en `packages/engine/playground`. |
+| `businesses/stratis` | El negocio Stratis: `manifest.ts` (salas, personajes, rutinas), `runner/` (Jira, triage, AutoImpl, specs, Mi día) y `web/` (los 6 pasos, las skills del panel). |
+| `hooks/office-event.ts` | El hook de Claude Code que escribe `events.jsonl` (`node hooks/office-event.ts`). |
+
+Un negocio nuevo es otra carpeta en `businesses/` con su manifest, su `BusinessRunner` (`apps/runner/src/business.ts`) y sus helpers del panel.
+
+**Dónde está el workspace de Stratis.** El tablero lee specs, scripts del triage, repos, skills y MCP del workspace de Stratis (`businesses/stratis/src/runner/paths.ts`). Lo busca en este orden: la variable `STRATIS_WORKSPACE`, `office.config.json` → `businesses.stratis.workspace` (archivo local que no se sube; copia `office.config.example.json`), la carpeta hermana `../stratis-workspace` y, por último, la carpeta de arriba (el acomodo anterior, `stratis-workspace/dashboard`). Al arrancar imprime cuál usó. Los datos personales (token de Jira, registros, dailies, horas, libros) siguen en `%LOCALAPPDATA%`, fuera de los dos repos.
 
 Al arrancar, el servidor imprime una dirección con un token (`http://127.0.0.1:4173/?k=...`). Ábrela así para usar la Consola. El token cambia cada vez que arrancas el servidor. La página lo guarda solo en esa pestaña y lo quita de la barra de direcciones.
 
-Requiere Node 20 o más reciente y ninguna dependencia de npm. El navegador necesita internet para cargar three.js (cdnjs) y las fuentes (Google Fonts). Sin three.js, el panel de datos sigue funcionando. `public/office2d.js` guarda la versión 2D anterior como respaldo; la página no la carga.
+three.js va dentro del build; el navegador solo necesita internet para las fuentes (Google Fonts). Sin WebGL, el panel de datos sigue funcionando.
 
 - `http://127.0.0.1:4173/?mock=1` muestra datos de ejemplo animados.
 - La página consulta `/api/summary` cada 15 s. Si el servidor no responde al abrir la página, cambia a datos de ejemplo.
-- `node build-preview.mjs` regenera `preview/index.html`, una sola página autocontenida con datos de ejemplo.
 
 ## Qué lee
 
@@ -46,7 +68,7 @@ Todo es de solo lectura y el servidor escucha solo en `127.0.0.1`.
 | Tarea programada `\Stratis\Stratis Triage` | Cada minuto, `Get-ScheduledTask` + `Get-ScheduledTaskInfo`: estado, próxima y última corrida, último resultado. |
 | `%LOCALAPPDATA%\stratis-autoimpl\enabled` | Solo si existe (AutoImpl habilitado) o si existe `enabled.paused` (deshabilitado desde el tablero). |
 | `scripts/triage/*.ps1` | Los valores por omisión de `DailyCap`, `StartHour`, `EndHour`, `IntervalMinutes` y `StartAt`. |
-| `%LOCALAPPDATA%\stratis-office\events.jsonl` (y `.1`) | Eventos de las sesiones de Claude Code que escribe `hooks/office-event.mjs`: inicio y fin de sesión, comando o skill en curso, subagentes. Últimos 2 días. No guarda el texto de los prompts. |
+| `%LOCALAPPDATA%\stratis-office\events.jsonl` (y `.1`) | Eventos de las sesiones de Claude Code que escribe `hooks/office-event.ts`: inicio y fin de sesión, comando o skill en curso, subagentes. Últimos 2 días. No guarda el texto de los prompts. |
 | Jira (solo lectura) | Cada 5 min: tickets de SED con etiquetas `ia-*` actualizados en los últimos 30 días (clave, resumen, estado, tipo, etiquetas); tickets de SED de los últimos 14 días sin `ia-triage`, sin terminar y que no son subtareas ("Nuevos sin triage"); el estado de los tickets de los specs (`key in (...)`, de 50 en 50); y el alcance del sprint: el sprint activo del tablero 514 (`sprint in openSprints()`), el último cerrado del mismo tablero (`sprint in closedSprints() AND updated >= -60d`, campo `customfield_10020`), los tickets de ambos más los Errores sin sprint y sin terminar, y las subtareas de esos tickets (`parent in (...)`). Usa el mismo token que el triage (`jira-token.xml`, DPAPI): un PowerShell hijo lo descifra y el valor queda solo en memoria. No se registra en ningún log ni se envía al navegador. Sin token o sin red, el tablero sigue funcionando solo con los logs. |
 
 Solo usa `jira-token.xml` para la consulta de lectura a Jira descrita arriba. No abre `chrome-qa`, `cache` ni `wt`, no escribe en Jira y, fuera de la Consola, no ejecuta `claude`. Antes de enviarlos a la página, quita de los textos los enlaces, las rutas locales, los correos y los hosts (el texto del PR conserva sus enlaces, porque es para pegarlo en el PR).
@@ -103,7 +125,7 @@ Al terminar una ejecución, el personaje celebra o muestra "!" en el mismo lugar
 
 **Adrian** está siempre en la oficina. Trabaja en Dirección y de vez en cuando va por café o a descansar. Si hubo actividad en una sesión interactiva en los últimos 10 min, se queda tecleando en su escritorio con la etiqueta "en sesión".
 
-**Adrian y Karen en la oficina:** Karen trabaja desde un sillón naranja al costado de Dirección, con su laptop en una mesita (no comparte escritorio con Adrian); de vez en cuando va a jugar (maquinita, tele, ping-pong, futbolito) o camina por la oficina. Adrian (playera negra y short) hace pausa activa cada 25 min (5 min en la tele, la maquinita o preparando café; de :25 a :30 y de :55 a :00). De 14:00 a 15:00 los dos comen juntos en la barra de la cocina (`LUNCH` en `public/office.js`).
+**Adrian y Karen en la oficina:** Karen trabaja desde un sillón naranja al costado de Dirección, con su laptop en una mesita (no comparte escritorio con Adrian); de vez en cuando va a jugar (maquinita, tele, ping-pong, futbolito) o camina por la oficina. Adrian (playera negra y short) hace pausa activa cada 25 min (5 min en la tele, la maquinita o preparando café; de :25 a :30 y de :55 a :00). De 14:00 a 15:00 los dos comen juntos en la barra de la cocina (`routines` en `businesses/stratis/src/manifest.ts`).
 
 ## Panel
 
@@ -119,7 +141,7 @@ Organizado por lo que quieres hacer, no por cómo funciona el sistema por dentro
 
 Un lector de libros de dominio público, sin IA. Se abre con el letrero «Biblioteca · leer» sobre el librero de Dirección o con el botón de libro del panel.
 
-- **Lista inicial** (`library/catalog.json`): Martí, Bécquer, Darío, Pardo Bazán, Palma y Cervantes. Solo obras de dominio público en México: autor y traductor murieron antes de 1926 (la ley protege 100 años tras la muerte).
+- **Lista inicial** (`apps/runner/src/library/catalog.json`): Martí, Bécquer, Darío, Pardo Bazán, Palma y Cervantes. Solo obras de dominio público en México: autor y traductor murieron antes de 1926 (la ley protege 100 años tras la muerte).
 - **Buscar más**: Gutendex (gutendex.com), la API gratuita de Project Gutenberg, solo en español, solo libros de texto (no audiolibros) y con la misma regla. Gutendex es lento y a veces responde 503: el error se muestra y se puede reintentar.
 - **Textos**: se bajan una sola vez de gutenberg.org a `%LOCALAPPDATA%\stratis-office\library\<id>.txt`. Al arrancar, el servidor baja en segundo plano los de la lista; un libro buscado se baja al abrirlo (puede tardar un minuto).
 - **Progreso**: la página en que vas se guarda en `%LOCALAPPDATA%\stratis-office\library\progress.json` (y en el navegador, como respaldo). «Sigue leyendo» muestra los libros a medias.
@@ -150,17 +172,17 @@ La sección **Consola** del panel corre skills `stratis-*` y permite conversar c
   - El servidor solo escucha en 127.0.0.1 y solo acepta ese host y origen.
   - Cada llamada a `/api/console/*` lleva el token.
   - Solo corre las skills de la lista.
-  - Los textos de la conversación viven solo en memoria. En `%LOCALAPPDATA%stratis-officeconsole-threads.json` se guardan los datos de cada conversación (skill, argumento, id de sesión, estado y horas), para poder retomarla después de reiniciar.
+  - Los textos de la conversación viven solo en memoria. En `%LOCALAPPDATA%\stratis-office\console-threads.json` se guardan los datos de cada conversación (skill, argumento, id de sesión, estado y horas), para poder retomarla después de reiniciar.
 - Con `?mock=1` y en la vista previa, la Consola simula una conversación y no llama a Claude.
 
 ## Mi día
 
-Pestaña **Mi día** (Daily · Reuniones · Horas · Historial) y tarjeta de briefing en **Hoy**. Código en `myday/`; datos en
+Pestaña **Mi día** (Daily · Reuniones · Horas · Historial) y tarjeta de briefing en **Hoy**. Código en `businesses/stratis/src/runner/myday/`; datos en
 `%LOCALAPPDATA%\stratis-office\` (`daily\` un `.md` por día, `myday\hours\`, `myday\prep\`, `myday\briefing\`, `myday\myday.log`).
 
-**Karen · Planificadora** (`myday/karen.md`) es el personaje de Mi día. Trabaja sola y también a pedido desde la Consola.
+**Karen · Planificadora** (`businesses/stratis/src/runner/myday/karen.md`) es el personaje de Mi día. Trabaja sola y también a pedido desde la Consola.
 
-**Automático:** la tarea `\Stratis\Mi dia` (`myday/Register-MyDayTask.ps1`) corre `node myday/cli.mjs tick` cada 15 min, de lunes a viernes, de 7:45 a 18:00, y también al iniciar sesión. En cada pulso hace lo que toque:
+**Automático:** la tarea `\Stratis\Mi dia` (`businesses/stratis/src/runner/myday/Register-MyDayTask.ps1`) corre `myday/cli.ts tick` con tsx cada 15 min, de lunes a viernes, de 7:45 a 18:00, y también al iniciar sesión. En cada pulso hace lo que toque:
 
 - **Desde las 8:00:**
   - el briefing (sin IA);
@@ -174,7 +196,7 @@ Pestaña **Mi día** (Daily · Reuniones · Horas · Historial) y tarjeta de bri
 
 Si el tablero se abre después de las 8:00 y falta la mañana, la genera en ese momento. Para pausar todo: «Pausar» en Mi día, o crear `myday\paused`.
 
-**Horas: excepción personal y explícita a SED-1583 y `/stratis-log-hours`.** Esas dos piden siempre vista previa y nunca estiman. Aquí, a petición del usuario, se registran 8 h automáticas cada día hábil con reglas fijas, sin IA (`myday/hours.mjs`):
+**Horas: excepción personal y explícita a SED-1583 y `/stratis-log-hours`.** Esas dos piden siempre vista previa y nunca estiman. Aquí, a petición del usuario, se registran 8 h automáticas cada día hábil con reglas fijas, sin IA (`myday/hours.ts`):
 
 - **Bloques fijos:**
   - 9:30–9:45: SSM-146 [Daily];
@@ -196,6 +218,6 @@ Si el tablero se abre después de las 8:00 y falta la mañana, la genera en ese 
 
 **Agenda:** se lee de Outlook clásico por COM (`myday/agenda.ps1`). Normalmente solo título y hora. La descripción se lee solo de la reunión que Karen prepara.
 
-**Hook:** `hooks/office-event.mjs` guarda, además del evento, solo las keys `SED|SSM|SSU-NNN` que aparecen en el prompt, en el argumento de una skill o en la rama; nunca el texto. Las corridas automáticas de Karen llevan `STRATIS_OFFICE_AUTO` y no cuentan como tu trabajo.
+**Hook:** `hooks/office-event.ts` guarda, además del evento, solo las keys `SED|SSM|SSU-NNN` que aparecen en el prompt, en el argumento de una skill o en la rama; nunca el texto. Las corridas automáticas de Karen llevan `STRATIS_OFFICE_AUTO` y no cuentan como tu trabajo.
 
-CLI: `node myday/cli.mjs propose [fecha]` (ver el reparto sin escribir) · `register <fecha>` · `morning [fecha]` · `prep <fecha> <índice>` · `tick`.
+CLI: `npm run myday -- propose [fecha]` (ver el reparto sin escribir) · `register <fecha>` · `morning [fecha]` · `prep <fecha> <índice>` · `tick`.

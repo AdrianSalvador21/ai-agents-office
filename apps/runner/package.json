@@ -2,6 +2,12 @@
   "name": "@office/runner",
   "private": true,
   "type": "module",
+  "exports": {
+    "./business": "./src/business.ts",
+    "./config": "./src/config.ts",
+    "./live": "./src/live.ts",
+    "./util": "./src/util.ts"
+  },
   "scripts": {
     "dev": "tsx watch src/main.ts",
     "start": "tsx src/main.ts",

@@ -1,5 +1,7 @@
 {
   "extends": "../../tsconfig.base.json",
   "compilerOptions": { "lib": ["ES2023", "DOM", "DOM.Iterable"], "types": [] },
-  "include": ["src"]
+  "include": ["src"],
+  // src/runner runs on Node and is typechecked by apps/runner (node types).
+  "exclude": ["src/runner"]
 }

@@ -1,5 +1,7 @@
 {
   "extends": "../../tsconfig.base.json",
-  "compilerOptions": { "types": ["node"] },
-  "include": ["src", "../../businesses/stratis/src/runner"]
+  // The runner typechecks the businesses' runner code too (Node APIs) and the standalone hook. DOM is only there
+  // because @office/core's engine contract names HTMLElement.
+  "compilerOptions": { "lib": ["ES2023", "DOM"], "types": ["node"], "erasableSyntaxOnly": true },
+  "include": ["src", "../../businesses/stratis/src/runner", "../../hooks"]
 }

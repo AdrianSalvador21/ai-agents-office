@@ -22,6 +22,11 @@ export interface Spot {
   pair?: string;
 }
 
+/**
+ * Room kinds: each kind is a furniture builder in the engine. The office shell is fixed (x -16..16, z -10..10, corridor
+ * along z -1..1, four rooms behind it and four in front) and each builder furnishes the slot its kind was drawn for, so
+ * a manifest places every kind at that slot (see the Stratis manifest for the reference rectangles).
+ */
 export type RoomKind = 'games' | 'war' | 'dir' | 'kitchen' | 'lab' | 'open' | 'recep' | 'lounge';
 export interface RoomDef {
   id: string;
@@ -31,6 +36,8 @@ export interface RoomDef {
   x0: number; x1: number; z0: number; z1: number;
   /** x of the door on the corridor (z = 0). */
   door: number;
+  /** Neon text on the room's sign, for kinds that have one (games: "GAME ROOM" by default; recep: the business name). */
+  neon?: string;
 }
 
 export interface Look { skin: number; hair: number; shirt: number; legs: number }
@@ -51,8 +58,16 @@ export interface CharacterDef {
   /** What you can ask it for (Equipo list). */
   ask?: string;
   look: Look;
-  /** Accessory the engine draws on the body (hat, glasses, tablet…). */
+  /**
+   * Accessory the engine draws on the body. Known names: 'detective' (hat + trench collar), 'hardhat' (hard hat +
+   * hi-vis vest), 'magnifier' (glasses + magnifying glass), 'glassesTie', 'beret' (beret + pencil), 'clipboard',
+   * 'notepad' (sticky pad + pen), 'headphones' (+ keyboard), 'globe', 'labBand' (lab collar + checklist), 'visor',
+   * 'badge' (clock badge + watch), 'planner' (hair bun + clipboard + a tablet she uses while working), 'casual'
+   * (short sleeves and shorts). Unknown names draw nothing.
+   */
   accessory?: string;
+  /** Named office screens (besides its own desk monitor) that light up with this character's state, e.g. ['lab']. */
+  screens?: string[];
   /** Where it works when it is busy. */
   station?: Spot;
   /** Its desk in the open space, if it has one. */
@@ -70,20 +85,25 @@ export interface OfficeManifest {
   tagline: string;
   rooms: RoomDef[];
   characters: CharacterDef[];
-  /** The person whose office it is (works at the boss desk, takes breaks, has lunch). */
-  boss: { name: string; dot: string; look: Look; desk: Spot };
-  /** Characters with a "home" spend most of their free time there. */
+  /** The person whose office it is (works at the boss desk, takes breaks, has lunch). Its engine id is 'boss'. */
+  boss: { name: string; dot: string; look: Look; desk: Spot; accessory?: string };
+  /** Shared activity spots (ping-pong, coffee, sofas…) by name, where idle characters go; routines refer to them. */
+  spots: Record<string, Spot>;
+  /** Characters with a "home" spend most of their free time there (~80% of their idle time). */
   skillCharacters: string[];
   /** Behaviours the engine runs for this office. */
   routines: {
-    /** Boss leaves the desk every N minutes of the wall clock for M minutes. */
+    /**
+     * Boss leaves the desk every N minutes of the wall clock for the last M minutes (every 30, 5 → :25–:30 and
+     * :55–:00), to one of these [spot, bubble text] pairs.
+     */
     pomodoro?: { every: number; breakMinutes: number; spots: [string, string][] };
-    /** The boss and one character have lunch together at these stools. */
+    /** The boss and one character have lunch together at these spots; from/to are minutes since midnight. */
     lunch?: { from: number; to: number; bossSpot: string; partner: string; partnerSpot: string };
-    /** The planner: a character that wanders and uses a tablet while it works. */
+    /** The planner: a character that spends homeShare of its free time at home and wanders through spots otherwise. */
     planner?: { id: string; homeShare: number; spots: string[] };
-    /** A dog with its bed. */
-    pet?: { bed: Vec2; color: number; collar: number };
+    /** A dog with its bed; it walks to 2–3 of spots ([room id or 'corr', position]) and goes back to bed. */
+    pet?: { bed: Vec2; color: number; collar: number; spots?: [string, Vec2][] };
   };
 }
 
@@ -169,6 +189,14 @@ export interface Live {
   recentAgentStops: { agent: string; session: string; at: string }[];
 }
 
+/** One archived AutoImpl run (%LOCALAPPDATA%\stratis-autoimpl\runs\<KEY>-<stamp>). */
+export interface AutoimplArchive {
+  id: string; key: string; archivedAt: string | null; result: string | null; reason: string | null; summary: string | null;
+  branch: string | null; slug: string | null; kind: string | null; files: number | null; lines: number | null; durationMin: number | null;
+  testsExit: number | null; buildExit: number | null; repaired: boolean; evidenceText: string | null; wsPushed: boolean | null;
+  prTitle: string | null; assumptions: number | null; openQuestions: number | null; verifyMode: string | null; evidenceFiles: string[];
+}
+
 export interface TaskInfo { state: string; next: string | null; last: string | null; lastResult: string | null; at: string | null }
 export interface ActionLog { ts: string; target: string; action: string; result: string; error?: string }
 
@@ -182,7 +210,7 @@ export interface Summary {
   active: { pipeline: string; key: string; since: string }[];
   cycleRunning: boolean;
   daily: { date: string | null; count: number | null } | null;
-  autoimplRuns: unknown[];
+  autoimplRuns: AutoimplArchive[];
   specs: Spec[];
   live: Live;
   jira: { state: string; reason: string | null; at: string | null; count: number; fresh: number };
@@ -196,6 +224,13 @@ export interface Summary {
     lastAction: ActionLog | null;
   };
 }
+
+// ================================================================ API: /api/specs, /api/runs, /api/pr
+export interface SpecsPayload { generatedAt: string; specs: Spec[] }
+export interface RunsPayload {
+  generatedAt: string; active: Summary['active']; triage: OfficeEvent[]; autoimpl: OfficeEvent[]; autoimplArchives: AutoimplArchive[];
+}
+export interface PrText { key: string; branch: string | null; title: string; description: string }
 
 // ================================================================ API: /api/console
 export interface ConsoleSkill { skill: string; char: string; hint: string; persona?: boolean }
@@ -221,6 +256,7 @@ export interface HoursDay {
   existing: { key: string; start: string; minutes: number; auto: boolean }[];
   existingMinutes: number; notes: string[]; totalMinutes: number; blocks: HoursBlock[];
   signals: Record<string, unknown>;
+  skippedNote?: string;
 }
 export interface Daily {
   date: string; label: string; text: string; origin: string | null; generated: string | null;
@@ -228,17 +264,25 @@ export interface Daily {
 }
 export interface MeetingPrep { status: 'ok' | 'running' | 'error' | 'skipped'; text: string | null; error: string | null; auto: boolean; cost: number | null; createdAt: string | null }
 export interface Meeting { index: number; subject: string; start: string; end: string; preparable: boolean; prep: MeetingPrep | null }
-export interface HoursHistory { date: string; before: boolean; skipped: boolean; written: boolean; trigger: string | null; totalMinutes: number; errors: number; manualMinutes: number; summaryText: string }
+export interface HoursHistory { date: string; before: boolean; skipped: boolean; written: boolean; trigger: string | null; totalMinutes: number; errors: number; manualMinutes: number;
+  /** Minutes per ticket (daily excluded). */
+  summary: Record<string, number>; summaryText: string }
+export interface Briefing {
+  date: string; label: string; createdAt: string; since: { key: string; kind: string; text: string }[];
+  agenda: { state: string; items: { index: number; subject: string; start: string; end: string; routine: boolean }[] };
+  sprintOpen: number | null;
+}
 export interface MyDayState {
   date: string; label: string; today: string; paused: boolean;
-  task: { state: string; next: string | null };
+  /** The "\Stratis\Mi dia" scheduled task; at = when it was last read (ms, 0 = never). */
+  task: { state: string; next: string | null; at: number };
   busy: string[];
-  working: { what: string; since: string } | null;
+  working: { what: string; since: string; pid: number } | null;
   daily: Daily | null;
   hours: HoursDay | null; skipped: boolean; skippedDays: string[];
   hoursHistory: HoursHistory[];
   rules: { dailyKey: string; end: string };
-  briefing: { date: string; label: string; since: { key: string; kind: string; text: string }[]; agenda: unknown; sprintOpen: number | null } | null;
+  briefing: Briefing | null;
   meetings: Meeting[];
   agendaState: string;
 }
