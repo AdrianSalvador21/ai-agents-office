@@ -297,3 +297,4 @@ export interface LibraryState { books: Book[]; others: Book[]; rule: string }
 export interface BookText { id: number; title: string; author: string; pages: string[][]; page: number }
 export * from './engine.ts';
 export * from './v2.ts';
+export * from './text.ts';

@@ -192,9 +192,12 @@ Esto es lo que encontramos del plan gratuito (Spark) y cómo se aplicaría:
 | **F5 · Verificación y entrega** | Revisores separados, QA con evidencia y release | Un ticket recorre la ruta completa y el PR queda listo para confirmar |
 | **F6 · Mi día y Uso** | Daily con sesiones de ayer, horas y medidores de consumo | El daily sale solo y sabes cuánto gastan tus corridas |
 | **F7 · Equipo** | `Store` en Firebase, login con Gmail, workers de los demás y la bandeja del equipo | Una segunda persona corre un flujo con su plan y lo ves en tu app |
+| **F8 · Refinamiento** | Revisar la herramienta completa con uso real: los hallazgos abiertos de `hallazgos.md`, lo que no funcionó o se usa poco, las corridas que se detuvieron o fallaron, el costo real por ruta y paso, y los textos o pantallas que confunden. Se corrige, se simplifica o se quita | Ningún hallazgo alto abierto en `hallazgos.md`, y una semana de uso real sin tener que volver a la terminal ni a la oficina vieja |
 | **Después** | El rediseño de la oficina 3D, cuando lo decidas | — |
 
 F1 y F2 ya sustituyen el panel actual en el día a día.
+
+**Hallazgos durante el camino.** Cada fase anota en `docs/rediseno/hallazgos.md` lo que salió mal, lo que no funciona como se esperaba y lo que falta refinar, con su severidad y la fase en que apareció. Lo que bloquea se corrige en la misma fase. El resto se queda abierto para F8, así nada se pierde entre fases.
 
 ## Riesgos
 

@@ -8,10 +8,11 @@ import { consoleStore } from '../state/console.ts';
 import { copyText } from '../lib/util.ts';
 import { href, useRoute, type Page } from './router.ts';
 import { toast, v2Store } from './state.ts';
+import { startSession } from './sessions.ts';
 
 const NAV: { page: Page; label: string; soon?: string }[] = [
   { page: 'inicio', label: 'Te necesita' },
-  { page: 'sesiones', label: 'Sesiones', soon: 'F2' },
+  { page: 'sesiones', label: 'Sesiones' },
   { page: 'tablero', label: 'Tablero' },
   { page: 'flujos', label: 'Flujos', soon: 'F3' },
   { page: 'midia', label: 'Mi día', soon: 'F6' },
@@ -38,11 +39,22 @@ export async function runAction(a: WorkAction): Promise<void> {
     return;
   }
   if (a.act === 'view') { location.hash = href(a.arg as Page); return; }
+  if (a.act === 'session') { location.hash = href('sesiones', { id: a.arg }); return; }
+  // Writing the plan or working a ticket now happens in a v2 session; the rest still lives in the office.
+  const [char, key] = a.arg.split(':');
+  if (a.act === 'console' && key && (char === 'sprint' || char === 'specwriter')) {
+    try { const s = await startSession(char === 'sprint' ? 'ticket' : 'spec', key, 'auto'); location.hash = href('sesiones', { id: s.id }); }
+    catch (e) { toast.show((e as Error).message); }
+    return;
+  }
   if (a.act === 'open') { location.hash = href('tablero', { q: a.arg }); return; }
-  // Conversations still live in the office until F2 brings the session view.
+  // Triage, implementation, hours and the other characters still run from the office's console.
   location.href = '?oficina';
 }
-export const actionLabel = (a: WorkAction): string => (a.act === 'console' ? `${a.label} · en la oficina` : a.label);
+export const actionLabel = (a: WorkAction): string => {
+  const char = a.arg.split(':')[0];
+  return a.act === 'console' && char !== 'sprint' && char !== 'specwriter' ? `${a.label} · en la oficina` : a.label;
+};
 
 export function Shell({ children }: { children: ReactNode }) {
   const route = useRoute();

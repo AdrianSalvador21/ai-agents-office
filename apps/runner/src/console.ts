@@ -7,6 +7,7 @@ import path from 'node:path';
 import crypto from 'node:crypto';
 import { spawn, execFile, type ChildProcess } from 'node:child_process';
 import type { ConsoleEvent, ConsoleThread } from '@office/core';
+import { asksUser, toolChip } from '@office/core';
 import type { Persona, PersonaState } from './business.ts';
 import { json, type Req, type Res } from './util.ts';
 
@@ -35,8 +36,8 @@ function splitTop(s: string): string[] {
   if (cur.trim()) out.push(cur.trim());
   return out;
 }
-interface SkillMeta { tools: string[]; hint: string }
-function readSkillMeta(root: string, skill: string): SkillMeta {
+export interface SkillMeta { tools: string[]; hint: string }
+export function readSkillMeta(root: string, skill: string): SkillMeta {
   const text = (() => { try { return fs.readFileSync(path.join(root, '.claude', 'skills', skill, 'SKILL.md'), 'utf8'); } catch { return ''; } })();
   const m = /^---\r?\n([\s\S]*?)\r?\n---/.exec(text); const fm = m ? m[1] : '';
   const lines = fm.split(/\r?\n/);
@@ -56,43 +57,6 @@ function readSkillMeta(root: string, skill: string): SkillMeta {
 }
 
 const short = (s: unknown, n: number) => String(s || '').slice(0, n);
-function clean(s: unknown): string {
-  return String(s || '')
-    .replace(/https?:\/\/\S+/g, '[enlace]')
-    .replace(/[\w.+-]+@[\w-]+\.[\w.]+/g, '[correo]')
-    .replace(/[A-Za-z]:\\[^\s'"]*/g, '[ruta]')
-    .replace(/[^\w .\-/:#*[\]]/g, '')
-    .slice(0, 40);
-}
-const base = (p: unknown) => clean(String(p || '').split(/[\\/]/).pop());
-// Compact, sanitized description of a tool call: never the raw input.
-function toolChip(name: string, input: any): { label: string; target: string } {
-  input = input || {};
-  if (name === 'Read') return { label: 'Leyendo', target: base(input.file_path) };
-  if (name === 'Glob') return { label: 'Buscando archivos', target: clean(input.pattern) };
-  if (name === 'Grep') return { label: 'Buscando en el código', target: '' };
-  if (name === 'Write') return { label: 'Escribiendo', target: base(input.file_path) };
-  if (name === 'Edit' || name === 'MultiEdit') return { label: 'Editando', target: base(input.file_path) };
-  if (name === 'Bash' || name === 'PowerShell') {
-    const words = String(input.command || '').trim().split(/\s+/);
-    const first = clean(words[0]); const second = /^[a-z][\w-]{0,20}$/.test(words[1] || '') ? ' ' + words[1] : '';
-    return { label: 'Comando', target: first + second };
-  }
-  if (name === 'Agent' || name === 'Task') return { label: 'Subagente', target: clean(input.subagent_type || 'general-purpose') };
-  if (name === 'Skill') return { label: 'Skill', target: clean(input.skill) };
-  if (name === 'ToolSearch') return { label: 'Cargando herramientas', target: '' };
-  if (name === 'TodoWrite') return { label: 'Actualizando la lista de pasos', target: '' };
-  if (name.startsWith('mcp__atlassian__')) { const op = name.slice(16); return { label: /confluence/i.test(op) ? 'Confluence' : 'Jira', target: clean(op) }; }
-  if (name.startsWith('mcp__')) { const parts = name.split('__'); return { label: clean(parts[1] || 'MCP'), target: clean(parts.slice(2).join(' ')) }; }
-  return { label: clean(name), target: '' };
-}
-// Does the text end with numbered options or a question?
-function asksUser(text: string): boolean {
-  const t = String(text || '').trim();
-  if (!t) return false;
-  const tail = t.split(/\r?\n/).filter((l) => l.trim()).slice(-8);
-  return tail.filter((l) => /^\s*\d+[.)]\s+\S/.test(l)).length >= 2 || /\?\s*\**\s*$/.test(t);
-}
 
 type Status = ConsoleThread['status'];
 interface Thread {

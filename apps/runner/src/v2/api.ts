@@ -9,10 +9,12 @@ import { json, type Req, type Res } from '../util.ts';
 import type { Store } from './store.ts';
 import { isStale, transition } from './flow.ts';
 import { probe, usageFromLine } from './usage.ts';
+import { importSessions } from './importer.ts';
 
 const PROBE_COOLDOWN_MS = 60_000;
 const SWEEP_EVERY_MS = 30_000;
 const PING_EVERY_MS = 25_000;
+const IMPORT_EVERY_MS = 5 * 60_000;
 
 export interface V2Options {
   store: Store;
@@ -21,6 +23,10 @@ export interface V2Options {
   cwd: string;
   authorized(req: Req): boolean;
   maxConcurrent: number;
+  /** Session routes (/api/v2/sessions…), handled before the others. */
+  sessions?: { handle(req: Req, res: Res, url: URL): Promise<boolean> };
+  /** Claude Code project folders whose transcripts are imported as sessions. */
+  importDirs?: string[];
 }
 export interface V2 {
   handle(req: Req, res: Res, url: URL): Promise<boolean>;
@@ -30,7 +36,7 @@ export interface V2 {
   stop(): void;
 }
 
-export function createV2({ store, claudeBin, cwd, authorized, maxConcurrent }: V2Options): V2 {
+export function createV2({ store, claudeBin, cwd, authorized, maxConcurrent, sessions, importDirs = [] }: V2Options): V2 {
   const machine: MachineInfo = { name: os.hostname().toLowerCase(), claudeVersion: null, auth: null, maxConcurrent };
   const clients = new Set<Res>();
   let lastProbe = 0;
@@ -39,6 +45,7 @@ export function createV2({ store, claudeBin, cwd, authorized, maxConcurrent }: V
 
   const state = (): V2State => ({
     generatedAt: new Date().toISOString(), machine, usage: store.latestUsage(), runs: store.listRuns({ limit: 100 }),
+    sessions: store.listSessions({ sources: ['app', 'terminal'], limit: 60 }),
   });
 
   // Debounced: a burst of writes (a run step logging several lines) becomes one push.
@@ -73,6 +80,7 @@ export function createV2({ store, claudeBin, cwd, authorized, maxConcurrent }: V
 
   async function handle(req: Req, res: Res, url: URL): Promise<boolean> {
     if (!url.pathname.startsWith('/api/v2/')) return false;
+    if (sessions && (await sessions.handle(req, res, url))) return true;
     const route = url.pathname.slice('/api/v2/'.length);
 
     if (req.method === 'GET' && route === 'state') { json(res, 200, state()); return true; }
@@ -115,7 +123,16 @@ export function createV2({ store, claudeBin, cwd, authorized, maxConcurrent }: V
       });
     }
     if (process.env.ANTHROPIC_API_KEY) machine.auth = 'apiKey';
+    let importing = false;
+    const runImport = async () => {
+      if (importing) return; importing = true;
+      try { const n = await importSessions(store, importDirs); if (n) console.log(`Sesiones importadas de Claude Code: ${n}`); }
+      catch (err) { console.log('No se pudieron importar sesiones:', (err as Error).message); }
+      finally { importing = false; }
+    };
+    if (importDirs.length) setTimeout(() => { void runImport(); }, 3000).unref();
     timers = [
+      setInterval(() => { void runImport(); }, IMPORT_EVERY_MS),
       setInterval(sweep, SWEEP_EVERY_MS),
       setInterval(() => { for (const res of clients) { try { res.write(': ping\n\n'); } catch { clients.delete(res); } } }, PING_EVERY_MS),
     ];

@@ -88,4 +88,48 @@ export interface V2State {
   machine: MachineInfo;
   usage: UsageSnapshot | null;
   runs: Run[];
+  /** Most recent sessions (no messages), newest first. */
+  sessions: SessionInfo[];
 }
+
+// ---------------------------------------------------------------- sessions (F2)
+/** What a session is for. Imported terminal sessions get the closest mode from their first prompt. */
+export type SessionMode = 'idea' | 'ticket' | 'spec' | 'pregunta';
+/** app: started from v2. terminal: your interactive Claude Code sessions. headless: other `claude -p` runs. */
+export type SessionSource = 'app' | 'terminal' | 'headless';
+export type SessionStatus = 'thinking' | 'waiting' | 'idle' | 'error' | 'cancelled';
+
+export interface SessionInfo {
+  id: string;
+  /** Claude Code session id (the .jsonl name); null until the first turn starts. */
+  claudeSessionId: string | null;
+  mode: SessionMode;
+  source: SessionSource;
+  title: string;
+  key: string | null;
+  branch: string | null;
+  /** Where Claude runs for this session (a resumed terminal session keeps its own folder). */
+  cwd: string;
+  status: SessionStatus;
+  note: string | null;
+  model: string | null;
+  turns: number;
+  costUsd: number;
+  messages: number;
+  createdAt: string;
+  updatedAt: string;
+  /** Can be continued from the app (has a Claude session and a folder that still exists). */
+  resumable: boolean;
+}
+
+export type MessageRole = 'user' | 'assistant' | 'tool' | 'note';
+export interface SessionMessage {
+  id: number;
+  sessionId: string;
+  ts: string;
+  role: MessageRole;
+  /** Markdown for user/assistant; "Leyendo · archivo.md" for tools. */
+  text: string;
+}
+
+export interface StartSession { mode: SessionMode; text: string; model?: 'haiku' | 'sonnet' | 'opus' }

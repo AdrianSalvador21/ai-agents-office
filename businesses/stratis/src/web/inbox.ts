@@ -1,6 +1,6 @@
 // v2 "Te necesita" and "Tablero": pure functions over /api/summary, the console threads and /api/v2/state.
 // The inbox lists everything that waits for a person; the board puts every ticket in its phase column.
-import type { ConsoleThread, Run, Summary, UsageSnapshot, V2State } from '@office/core';
+import type { ConsoleThread, Run, SessionInfo, Summary, UsageSnapshot, V2State } from '@office/core';
 import { workItems, type WorkAction, type WorkItem } from './work.ts';
 
 export type Tone = 'action' | 'fail' | 'neutral';
@@ -68,6 +68,16 @@ function fromThread(t: ConsoleThread): InboxItem {
   };
 }
 
+const MODE_LABEL: Record<SessionInfo['mode'], string> = { idea: 'Idea', ticket: 'Ticket', spec: 'Spec', pregunta: 'Pregunta' };
+function fromSession(s: SessionInfo): InboxItem | null {
+  if (s.source !== 'app') return null;
+  const meta = [s.key, MODE_LABEL[s.mode]].filter(Boolean).join(' · ');
+  const action: WorkAction = { label: 'Abrir la sesión', act: 'session', arg: s.id };
+  if (s.status === 'waiting') return { id: 's:' + s.id, key: s.key, kind: 'pregunta', tone: 'action', title: s.title, text: 'Claude espera tu respuesta.', meta, ts: s.updatedAt, action, prio: 1 };
+  if (s.status === 'error') return { id: 's:' + s.id, key: s.key, kind: 'fallo', tone: 'fail', title: s.title, text: s.note || 'La sesión terminó con error.', meta, ts: s.updatedAt, action, prio: 2 };
+  return null;
+}
+
 function fromRun(r: Run): InboxItem | null {
   const meta = [r.key, r.step ? STEP_NAME[r.step] : null, r.iteration > 1 ? `vuelta ${r.iteration}` : null].filter(Boolean).join(' · ');
   if (r.state === 'awaiting') {
@@ -111,6 +121,7 @@ export function inboxItems(data: Summary | null, threads: ConsoleThread[], v2: V
   }
   for (const t of threads) if (t.status === 'waiting') out.push(fromThread(t));
   for (const r of v2 ? v2.runs : []) { const it = fromRun(r); if (it) out.push(it); }
+  for (const se of v2 && v2.sessions ? v2.sessions : []) { const it = fromSession(se); if (it) out.push(it); }
   const u = fromUsage(v2 ? v2.usage : null, opts.usageThreshold ?? 0.8);
   if (u) out.push(u);
   return out.sort((a, b) => TONE_ORDER[a.tone] - TONE_ORDER[b.tone] || a.prio - b.prio || Date.parse(b.ts || '') - Date.parse(a.ts || ''));

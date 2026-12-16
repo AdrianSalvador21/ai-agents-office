@@ -1,4 +1,4 @@
-// v2 app: Te necesita, Tablero and Uso are live in F1; the other pages say which phase brings them.
+// v2 app: Te necesita, Sesiones, Tablero and Uso are live; the other pages say which phase brings them.
 import { createRoot } from 'react-dom/client';
 import { StrictMode } from 'react';
 import './v2.css';
@@ -8,6 +8,7 @@ import { Shell } from './Shell.tsx';
 import { TeNecesita } from './TeNecesita.tsx';
 import { Tablero } from './Tablero.tsx';
 import { Uso } from './Uso.tsx';
+import { Sesiones } from './Sesiones.tsx';
 import { useRoute, type Page } from './router.ts';
 import { v2Store } from './state.ts';
 
@@ -17,7 +18,6 @@ v2Store.start();
 document.title = 'Agent Office';
 
 const SOON: Partial<Record<Page, { title: string; text: string; phase: string }>> = {
-  sesiones: { title: 'Sesiones', phase: 'F2', text: 'La conversación y la corrida en un solo hilo, con el diff y los criterios al lado. Mientras, las conversaciones viven en la Consola de la oficina.' },
   flujos: { title: 'Flujos', phase: 'F3', text: 'Rutas rápida y completa, modelo y esfuerzo por paso, autonomía y límites.' },
   midia: { title: 'Mi día', phase: 'F6', text: 'El daily con lo de ayer, la agenda y las horas. Mientras, sigue en la oficina.' },
 };
@@ -39,7 +39,7 @@ function App() {
   const { page } = useRoute();
   return (
     <Shell>
-      {page === 'inicio' ? <TeNecesita /> : page === 'tablero' ? <Tablero /> : page === 'uso' ? <Uso /> : <Pronto page={page} />}
+      {page === 'inicio' ? <TeNecesita /> : page === 'tablero' ? <Tablero /> : page === 'uso' ? <Uso /> : page === 'sesiones' ? <Sesiones /> : <Pronto page={page} />}
     </Shell>
   );
 }
