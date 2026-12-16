@@ -34,7 +34,7 @@ export interface TurnPlan { prompt: string; tools: string[]; model: string; effo
 export function firstTurn(req: StartSession, skillTools: (skill: string) => string[]): TurnPlan {
   const text = req.text.trim();
   const key = keysIn(text)[0] || null;
-  const line = text.split('\n')[0].slice(0, 90);
+  const line = text.split('\n')[0].slice(0, 140);
   if (req.mode === 'ticket') {
     const rest = key ? text.replace(key, '').trim() : '';
     const skill = key ? 'stratis-sprint' : 'stratis-generate-task';
@@ -190,7 +190,7 @@ export function createSessions(o: SessionsOptions) {
     // An imported session becomes the app's from here on (it keeps its folder and its Claude session), so the
     // importer stops rewriting it while the app appends to it.
     const owned = store.getSession(s.id)!;
-    const next = update(owned, { source: 'app', messages: owned.messages + 1 });
+    const next = update(owned, { source: 'app', origin: owned.origin ?? (owned.source === 'app' ? undefined : owned.source), messages: owned.messages + 1 });
     runTurn(next.id, text, { tools: toolsFor(next.mode, o.skillTools), model: next.model || 'sonnet', effort: next.mode === 'spec' || next.mode === 'ticket' ? 'high' : 'medium', system: SYSTEM[next.mode] });
     return store.getSession(next.id)!;
   }

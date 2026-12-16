@@ -32,6 +32,8 @@ export interface V2Options {
   importDirs?: string[];
   /** Where the per-day activity summaries for Mi día go (myday/v2-activity). */
   activityDir?: string;
+  /** What this machine is called in the app and for the team (office.config.json → machineName). */
+  machineName?: string;
   /** Team sync (F7): its routes and its status in the state. */
   team?: { handle(req: Req, res: Res, url: URL): Promise<boolean>; status(): TeamStatus };
 }
@@ -53,7 +55,7 @@ export interface V2 {
   stop(): void;
 }
 
-export function createV2({ store, claudeBin, cwd, authorized, maxConcurrent, sessions, engine, importDirs = [], activityDir, team }: V2Options): V2 {
+export function createV2({ store, claudeBin, cwd, authorized, maxConcurrent, sessions, engine, importDirs = [], activityDir, team, machineName }: V2Options): V2 {
   /** What was worked on a day: sessions (yours, app and terminal) and flow runs touched that day. */
   const activityOf = (date: string) => ({
     date,
@@ -72,7 +74,7 @@ export function createV2({ store, claudeBin, cwd, authorized, maxConcurrent, ses
       }
     } catch { /* Mi día just won't see sessions */ }
   }
-  const machine: MachineInfo = { name: os.hostname().toLowerCase(), claudeVersion: null, auth: null, maxConcurrent };
+  const machine: MachineInfo = { name: machineName || os.hostname().toLowerCase(), claudeVersion: null, auth: null, maxConcurrent };
   const clients = new Set<Res>();
   let lastProbe = 0;
   let timers: NodeJS.Timeout[] = [];

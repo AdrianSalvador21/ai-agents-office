@@ -35,6 +35,7 @@ const DIST = path.join(OFFICE_ROOT, 'apps', 'web', 'dist');
 const business: BusinessRunner = stratis;
 fs.mkdirSync(OFFICE_STATE_DIR, { recursive: true });
 const store = new SqliteStore(storeFile(OFFICE_STATE_DIR));
+const MACHINE = (() => { const n = (readConfig() as { machineName?: unknown }).machineName; return typeof n === 'string' && /^[\w.-]{1,40}$/.test(n) ? n : os.hostname().toLowerCase(); })();
 const konsole = createConsole({
   root: business.cwd, stateDir: OFFICE_STATE_DIR, runnable: business.runnable, personas: business.personas,
   observe: (line) => v2.observe(line),
@@ -45,7 +46,7 @@ const sessions = createSessions({
 });
 const engine = business.flow && business.workspace ? createEngine({
   store, fb: business.flow, claudeBin: konsole.claudeBin, workspace: business.workspace, stateDir: OFFICE_STATE_DIR,
-  machine: os.hostname().toLowerCase(), observe: (line) => v2.observe(line), authorized: konsole.authorized, readBody: konsole.readBody,
+  machine: MACHINE, observe: (line) => v2.observe(line), authorized: konsole.authorized, readBody: konsole.readBody,
 }) : undefined;
 const team = createTeam({
   store, config: readTeamConfig(readConfig()), stateDir: OFFICE_STATE_DIR, origin: ORIGIN,
@@ -54,7 +55,7 @@ const team = createTeam({
 const v2 = createV2({
   store, claudeBin: konsole.claudeBin, cwd: business.cwd, authorized: konsole.authorized, maxConcurrent: 3, sessions, engine,
   importDirs: business.workspace ? projectDirs(business.workspace) : [],
-  activityDir: path.join(OFFICE_STATE_DIR, 'myday', 'v2-activity'), team,
+  activityDir: path.join(OFFICE_STATE_DIR, 'myday', 'v2-activity'), team, machineName: MACHINE,
 });
 const ctx: RequestContext = { authorized: konsole.authorized, readBody: konsole.readBody };
 const library = createLibrary(ctx);

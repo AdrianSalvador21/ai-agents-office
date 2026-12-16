@@ -130,6 +130,8 @@ export interface SessionInfo {
   updatedAt: string;
   /** Can be continued from the app (has a Claude session and a folder that still exists). */
   resumable: boolean;
+  /** Where an imported session came from, once it is continued from the app. */
+  origin?: SessionSource;
 }
 
 export type MessageRole = 'user' | 'assistant' | 'tool' | 'note';

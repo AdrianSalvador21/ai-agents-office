@@ -10,7 +10,7 @@ import { keysIn, toolChip } from '@office/core';
 import type { Store } from './store.ts';
 
 /** Bump when the distill rules change: every transcript is read again once. */
-const IMPORT_VERSION = 2;
+const IMPORT_VERSION = 3;
 const MAX_MESSAGES = 3000;
 const MAX_TEXT = 20_000;
 
@@ -89,7 +89,8 @@ export function distill(lines: string[], claudeSessionId: string): Distilled | n
   out.source = entry === 'cli' ? 'terminal' : 'headless';
   out.mode = modeOf(typed[0]);
   // What you typed names the topic; the branch is only the folder's current branch (often unrelated), so last.
-  out.key = keysIn(typed.join('\n'))[0] || (out.branch ? keysIn(out.branch)[0] : null) || null;
+  const inRepo = !!out.cwd && /[\\/]repositories[\\/]/.test(out.cwd);
+  out.key = keysIn(typed.join('\n'))[0] || (out.branch && inRepo ? keysIn(out.branch)[0] : null) || null;
   if (!out.title) out.title = typed[0].split('\n')[0].slice(0, 90);
   return out;
 }

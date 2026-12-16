@@ -9,6 +9,7 @@ import { copyText } from '../lib/util.ts';
 import { href, useRoute, type Page } from './router.ts';
 import { toast, v2Store } from './state.ts';
 import { startSession } from './sessions.ts';
+import { startRun } from './runs.ts';
 
 const NAV: { page: Page; label: string; soon?: string }[] = [
   { page: 'inicio', label: 'Te necesita' },
@@ -44,6 +45,10 @@ export async function runAction(a: WorkAction): Promise<void> {
   if (a.act === 'run') { location.hash = href('corridas', { id: a.arg }); return; }
   // Writing the plan or working a ticket now happens in a v2 session; the rest still lives in the office.
   const [char, key] = a.arg.split(':');
+  if (a.act === 'console' && key && char === 'implementer') {
+    try { const r = await startRun(key, 'auto'); location.hash = href('corridas', { id: r.id }); } catch (e) { toast.show((e as Error).message); }
+    return;
+  }
   if (a.act === 'console' && key && (char === 'sprint' || char === 'specwriter')) {
     try { const s = await startSession(char === 'sprint' ? 'ticket' : 'spec', key, 'auto'); location.hash = href('sesiones', { id: s.id }); }
     catch (e) { toast.show((e as Error).message); }
@@ -55,6 +60,7 @@ export async function runAction(a: WorkAction): Promise<void> {
 }
 export const actionLabel = (a: WorkAction): string => {
   const char = a.arg.split(':')[0];
+  if (a.act === 'console' && char === 'implementer') return 'Llevarlo por el flujo';
   return a.act === 'console' && char !== 'sprint' && char !== 'specwriter' ? `${a.label} · en la oficina` : a.label;
 };
 

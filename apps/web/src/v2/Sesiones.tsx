@@ -41,7 +41,7 @@ function List({ current }: { current: string | null }) {
               <span className="s-item-title">{s.title || 'Sin título'}</span>
               <span className="meta" style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
                 <span className={'dot ' + STATUS[s.status].dot} />
-                {[MODE[s.mode], s.key, SOURCE[s.source]].filter(Boolean).join(' · ')} · {rel(s.updatedAt)}
+                {[MODE[s.mode], s.key, s.origin ? `${SOURCE[s.origin]}, seguida aquí` : SOURCE[s.source], s.model].filter(Boolean).join(' · ')} · {rel(s.updatedAt)}
               </span>
             </a>
           </li>
@@ -114,7 +114,7 @@ function Thread({ id }: { id: string }) {
         <div style={{ display: 'flex', flexDirection: 'column', gap: 4, minWidth: 0, flexGrow: 1 }}>
           <h1 style={{ margin: 0, fontSize: 19, fontWeight: 600, letterSpacing: '-.01em' }}>{s.title || 'Sin título'}</h1>
           <span className="meta">
-            {[MODE[s.mode], s.key, SOURCE[s.source], s.model, s.branch].filter(Boolean).join(' · ')}
+            {[MODE[s.mode], s.key, s.origin ? `${SOURCE[s.origin]}, seguida aquí` : SOURCE[s.source], s.model, s.branch].filter(Boolean).join(' · ')}
             {s.turns ? ` · ${s.turns} pasos` : ''}
           </span>
         </div>

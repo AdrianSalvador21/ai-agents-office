@@ -114,3 +114,9 @@ test('parseOptions quita el formato de código de las opciones', () => {
   const g = parseOptions('¿Cuál reviso?\n1. `stratis-spec` — el spec\n2. **`stratis-sprint`** — el sprint');
   assert.deepEqual(g[0].options.map((o) => o.label), ['stratis-spec — el spec', 'stratis-sprint — el sprint']);
 });
+
+test('la rama del workspace no inventa la clave; la de un repo de app sí cuenta', () => {
+  const line = (cwd: string) => J({ type: 'user', entrypoint: 'cli', cwd, gitBranch: 'feature/SED-1832-x', timestamp: '2026-12-14T16:00:00Z', message: { content: 'compara dos carpetas' } });
+  assert.equal(distill([line('C:/Users/a/stratis-workspace')], 'w')!.key, null);
+  assert.equal(distill([line('C:/Users/a/stratis-workspace/repositories/ES-Backoffice')], 'r')!.key, 'SED-1832');
+});

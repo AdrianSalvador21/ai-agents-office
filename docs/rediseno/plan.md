@@ -2,6 +2,20 @@
 
 Diseño: https://claude.ai/artifact/GSaKhCjV26J3CXBi7H6v4x. Son 6 pantallas: Te necesita, Sesión, Tablero, Flujos, Mi día y Uso y equipo.
 
+## Estado (2026-12-16)
+
+| Fase | Estado |
+|---|---|
+| F0 · Prueba técnica | ✅ `f0-resultados.md` |
+| F1 · Base local | ✅ Te necesita, Tablero, Uso con el consumo real del plan, `Store` en SQLite, SSE |
+| F2 · Sesiones | ✅ Conversaciones por modo desde la app, importación de la terminal, continuar sesiones |
+| F3 · Investigar | ✅ enrich, plan y crítico; criterios ejecutables; libro; preguntas con opciones |
+| F4 · Implementación | ✅ worktree por ticket, un agente por subtarea, compuerta de seguridad, integrador con 2 reparaciones. Probado con un Claude falso; falta un ticket real de punta a punta (H-10) |
+| F5 · Verificación y entrega | ✅ dos revisores sin poder de corrección, QA con criterios, regreso con subtareas de corrección, release, automatización de tus tickets (apagada por omisión) |
+| F6 · Mi día y Uso | ✅ daily con sesiones y corridas de ayer, agenda, horas |
+| F7 · Equipo | ✅ en código, sin probar: falta crear el proyecto de Firebase (H-16, `firebase-setup.md`) |
+| F8 · Refinamiento | 🔄 7 hallazgos resueltos en esta ronda; los abiertos dependen de uso real o de una decisión (`hallazgos.md`) |
+
 ## Qué cambió respecto a la v1 y por qué
 
 La v1 tenía el chat y la corrida en dos lugares separados, y solo dejaba aprobar o rechazar. Revisamos los productos que ya hacen este flujo: Linear, Copilot Mission Control, Antigravity, Devin, Factory, Kiro, Spec Kit, Conductor, Claude Code Desktop, Bugbot y CodeRabbit. Los que funcionan coinciden en ocho cosas:

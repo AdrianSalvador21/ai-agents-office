@@ -14,10 +14,12 @@ import { Flujos } from './Flujos.tsx';
 import { MiDia } from './MiDia.tsx';
 import { useRoute, type Page } from './router.ts';
 import { v2Store } from './state.ts';
+import { mydayStore } from '../state/myday.ts';
 
 summaryStore.start();
 consoleStore.start();
 v2Store.start();
+mydayStore.start();
 document.title = 'Agent Office';
 
 const SOON: Partial<Record<Page, { title: string; text: string; phase: string }>> = {
