@@ -12,8 +12,15 @@
     "dev": "tsx watch src/main.ts",
     "start": "tsx src/main.ts",
     "myday": "tsx ../../businesses/stratis/src/runner/myday/cli.ts",
-    "typecheck": "tsc -p ."
+    "typecheck": "tsc -p .",
+    "test": "node --import tsx --test \"src/**/*.test.ts\""
   },
-  "dependencies": { "@office/core": "*", "@office/business-stratis": "*", "tsx": "^4.20.6" },
-  "devDependencies": { "@types/node": "^24.0.0" }
+  "dependencies": {
+    "@office/core": "*",
+    "@office/business-stratis": "*",
+    "tsx": "^4.20.6"
+  },
+  "devDependencies": {
+    "@types/node": "^24.0.0"
+  }
 }

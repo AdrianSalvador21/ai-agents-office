@@ -14,6 +14,8 @@ import { createConsole } from './console.ts';
 import { buildLive } from './live.ts';
 import { createLibrary, prefetch as prefetchBooks } from './library/library.ts';
 import { iso, send, sendJson } from './util.ts';
+import { SqliteStore } from './v2/store.ts';
+import { createV2, storeFile } from './v2/api.ts';
 
 const PORT = Number(process.env.PORT) || 4173;
 const HOST = '127.0.0.1';
@@ -26,7 +28,13 @@ const ALLOWED_ORIGINS = new Set([ORIGIN, ...DEV_ORIGINS]);
 const DIST = path.join(OFFICE_ROOT, 'apps', 'web', 'dist');
 
 const business: BusinessRunner = stratis;
-const konsole = createConsole({ root: business.cwd, stateDir: OFFICE_STATE_DIR, runnable: business.runnable, personas: business.personas });
+fs.mkdirSync(OFFICE_STATE_DIR, { recursive: true });
+const store = new SqliteStore(storeFile(OFFICE_STATE_DIR));
+const konsole = createConsole({
+  root: business.cwd, stateDir: OFFICE_STATE_DIR, runnable: business.runnable, personas: business.personas,
+  observe: (line) => v2.observe(line),
+});
+const v2 = createV2({ store, claudeBin: konsole.claudeBin, cwd: business.cwd, authorized: konsole.authorized, maxConcurrent: 3 });
 const ctx: RequestContext = { authorized: konsole.authorized, readBody: konsole.readBody };
 const library = createLibrary(ctx);
 
@@ -74,6 +82,10 @@ const server = http.createServer(async (req, res) => {
   if (req.headers.origin && !ALLOWED_ORIGINS.has(req.headers.origin)) return send(res, 403, 'Origen no permitido', 'text/plain; charset=utf-8');
   let url: URL;
   try { url = new URL(req.url || '/', ORIGIN); } catch { return send(res, 400, 'Bad request', 'text/plain'); }
+  if (url.pathname.startsWith('/api/v2/')) {
+    try { await v2.handle(req, res, url); } catch (err) { send(res, 500, JSON.stringify({ error: String((err as Error)?.message) }), 'application/json'); }
+    return;
+  }
   if (url.pathname.startsWith('/api/console/')) { await konsole.handle(req, res, url); return; }
   if (url.pathname === '/api/library' || url.pathname.startsWith('/api/library/')) { await library.handle(req, res, url); return; }
   try {
@@ -91,6 +103,7 @@ const server = http.createServer(async (req, res) => {
 });
 
 business.start();
+v2.start();
 setTimeout(() => { prefetchBooks(); }, 5000).unref(); // bookshelf: download the catalog once, in the background
 
 server.listen(PORT, HOST, () => {
@@ -99,6 +112,7 @@ server.listen(PORT, HOST, () => {
   console.log(`Abre esta URL (incluye el token de la consola, válido mientras este proceso siga vivo):`);
   console.log(`  ${ORIGIN}/?k=${konsole.token}`);
   console.log(`  modo desarrollo (npm run dev): ${VITE_URL}/?k=${konsole.token}`);
+  console.log(`La oficina 3D sigue en ${ORIGIN}/?oficina`);
   if (!konsole.claudeBin) console.log('Aviso: no se encontró el CLI de claude; la Consola no podrá iniciar conversaciones.');
 });
-for (const sig of ['SIGINT', 'SIGTERM'] as const) process.on(sig, () => { konsole.shutdown(); process.exit(0); });
+for (const sig of ['SIGINT', 'SIGTERM'] as const) process.on(sig, () => { konsole.shutdown(); v2.stop(); store.close(); process.exit(0); });

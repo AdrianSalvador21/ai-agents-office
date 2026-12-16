@@ -3,5 +3,5 @@
   "compilerOptions": { "lib": ["ES2023", "DOM", "DOM.Iterable"], "types": [] },
   "include": ["src"],
   // src/runner runs on Node and is typechecked by apps/runner (node types).
-  "exclude": ["src/runner"]
+  "exclude": ["src/runner", "src/**/*.test.ts"]
 }

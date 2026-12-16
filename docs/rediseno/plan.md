@@ -84,6 +84,7 @@ Navegador ──HTTP + SSE──► runner local (apps/runner, 127.0.0.1)
 
 `en-cola → corriendo → espera-tu-decisión → corriendo → … → hecha`, y además `pausada` (llegó a un límite), `sin-señal` (sin latido por más de 2 min) y `falló`.
 
+- Una corrida tiene **vueltas** (`iteration`). Cada paso se ejecuta como un **intento** dentro de una vuelta, y un intento puede **regresar** a un paso anterior con su motivo: criterio, hallazgo o falla de QA. El modelo de datos guarda esto desde F1, aunque el bucle automático llegue en F5.
 - "Reintentar desde" reanuda en cualquier paso usando `ledger.md` y `--resume`.
 - Si la configuración o los permisos no se pueden leer, la corrida no arranca.
 
@@ -100,6 +101,49 @@ Navegador ──HTTP + SSE──► runner local (apps/runner, 127.0.0.1)
 - **integrador:** junta las subtareas en orden, resuelve conflictos y corre tests, lint y build. Hace dos rondas de reparación como máximo.
 - **code-review:** dos revisores distintos (seguridad y calidad), de solo lectura, con un máximo de 5 hallazgos ordenados por severidad. Lo que aceptes vuelve como subtarea para otro agente.
 - **Siempre prohibido:** push a dev, qa o master, `--force`, merge, `rm -rf`, red externa y archivos `.env`.
+
+### Automatización de tus tickets asignados
+
+Los tickets asignados a ti avanzan solos por todos los pasos que se puedan. Iteran y **regresan** cuando algo no se cumple. Reemplaza a AutoImpl para tus tickets; el triage sigue igual para los demás.
+
+**Qué entra**
+- Tickets de SED asignados a ti, del sprint actual, sin terminar y con `ia-triage`, es decir, con su investigación preliminar.
+- **Si es subtarea:** se lee también la **historia principal y las demás subtareas**, para tener contexto y no pisar trabajo. Se trabaja sobre el spec y la rama de la principal, y solo se implementa el tramo de esa subtarea, como hace hoy `/stratis-spec-impl` con una clave de subtarea.
+- Si la principal todavía no tiene spec aprobado, la subtarea se queda en "espera tu decisión" con la acción "Aprobar el plan de la principal".
+
+**El bucle**
+```
+enrich → plan ──► implement ──► integrador ──► code-review ──► qa ──► release
+                     ▲  ▲            │              │           │
+                     │  └── falla ───┘              │           │
+                     ├──── hallazgo alto o medio ───┘           │
+                     └──── criterio falla / QA detecta algo ────┘
+```
+- Cada regreso abre una **subtarea de corrección** en el libro, con la evidencia que la causó: el criterio, la salida o el hallazgo. Un agente distinto al que hizo el cambio original la toma, y la corrida vuelve a pasar por integrador, review y QA.
+- **Límites para no girar sin fin:**
+  - 3 vueltas completas por ticket;
+  - 2 reparaciones del integrador por vuelta;
+  - si **el mismo criterio falla dos veces seguidas con la misma salida**, se detiene: es señal de que el agente no sabe arreglarlo.
+- **Se detiene y te pregunta** cuando:
+  - una duda del ticket no se puede resolver con el código ni con el contexto;
+  - el plan cambia el alcance, por ejemplo cuando toca otro repo o una API;
+  - hay un hallazgo alto que el agente propone descartar;
+  - se agotan las vueltas;
+  - la ventana de 5 h pasa del 80%.
+  
+  La corrida queda en "espera tu decisión", con el motivo, en Te necesita.
+- **Tus aprobaciones en modo automático:**
+  - El plan se aprueba solo si el crítico lo acepta y no cambia el alcance. Si no, te espera.
+  - Los hallazgos altos y medios se corrigen solos; los bajos se anotan.
+  - **El PR siempre lo confirmas tú.** Nunca hay push a dev, qa ni master, nunca merge, y la rama del ticket solo se sube cuando termina la vuelta.
+
+**Cuándo corre**
+- En horario laboral, de lunes a viernes de 8:00 a 18:00.
+- Una corrida a la vez por máquina, más las que tú inicies a mano.
+- Antes de cada paso revisa el `rate_limit_event`. Si la ventana de 5 h está alta, espera a que se reinicie.
+- Hay un interruptor visible para pausar o activar la automatización en Te necesita y en Flujos.
+
+**Riesgo de política:** esto es lo más cercano a "uso automatizado continuo". Se mantiene acotado a tus propios tickets, en tu máquina, con tu plan y en horario laboral. Antes de activarlo en F5 se revisa la política vigente. Si no cabe, la automatización corre con API key con `--bare`, sin tocar tu plan.
 
 ### Criterios ejecutables
 

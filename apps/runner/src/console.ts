@@ -111,6 +111,8 @@ export interface ConsoleOptions {
   stateDir: string;
   runnable: Record<string, string>;
   personas: Record<string, Persona>;
+  /** Sees every stream-json line of every conversation (v2 reads plan usage and the auth source from it). */
+  observe?: (line: any) => void;
 }
 export interface Konsole {
   token: string;
@@ -121,7 +123,7 @@ export interface Konsole {
   readBody(req: Req): Promise<any>;
 }
 
-export function createConsole({ root, stateDir, runnable, personas }: ConsoleOptions): Konsole {
+export function createConsole({ root, stateDir, runnable, personas, observe }: ConsoleOptions): Konsole {
   const token = crypto.randomBytes(32).toString('hex');
   const claudeBin = findClaude();
   const metaFile = path.join(stateDir, 'console-threads.json');
@@ -189,6 +191,7 @@ export function createConsole({ root, stateDir, runnable, personas }: ConsoleOpt
   }
   function onLine(t: Thread, line: string) {
     let o: any; try { o = JSON.parse(line); } catch { return; }
+    if (observe) { try { observe(o); } catch { /* an observer never breaks a conversation */ } }
     if (o.type === 'system' && o.subtype === 'init') {
       if (o.session_id) { t.sessionId = o.session_id; persist(); }
       emit(t, { type: 'init' });

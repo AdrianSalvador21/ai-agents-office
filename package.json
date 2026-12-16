@@ -16,7 +16,8 @@
     "build": "npm run build -w @office/web",
     "start": "npm run start -w @office/runner",
     "typecheck": "npm run typecheck --workspaces --if-present",
-    "myday": "npm run myday -w @office/runner --"
+    "myday": "npm run myday -w @office/runner --",
+    "test": "npm run test --workspaces --if-present"
   },
   "devDependencies": {
     "concurrently": "^9.2.1",
