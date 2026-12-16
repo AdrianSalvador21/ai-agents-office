@@ -1,5 +1,9 @@
 {
   "businesses": {
     "stratis": { "workspace": "C:/Users/<tu-usuario>/Documents/projects/stratis-workspace" }
+  },
+  "team": {
+    "firebase": { "apiKey": "<Web API key del proyecto de Firebase>", "projectId": "<id-del-proyecto>" },
+    "oauth": { "clientId": "<id>.apps.googleusercontent.com", "clientSecret": "<secreto del cliente de escritorio>" }
   }
 }

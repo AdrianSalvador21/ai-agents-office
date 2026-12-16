@@ -1,7 +1,58 @@
-// Plan usage (the real 5-hour and weekly windows from Claude Code) and this machine. The team arrives in F7.
+// Plan usage (the real 5-hour and weekly windows from Claude Code), this machine and the team: each person with their
+// own plan on their own machine, synced through the team's Firebase project once it is configured.
 import { useStore } from '../app/context.tsx';
-import { hasToken, rel } from '../lib/util.ts';
+import { hasToken, post, rel } from '../lib/util.ts';
 import { toast, v2Store } from './state.ts';
+
+const pct = (n: number | null) => (n == null ? '—' : Math.round(n * 100) + '%');
+
+function Team() {
+  useStore(v2Store);
+  const t = v2Store.data ? v2Store.data.team : null;
+  const call = async (route: string, ok?: string) => {
+    try {
+      const r = await post<{ url?: string }>(`api/v2/team/${route}`, {});
+      if (r.url) window.open(r.url, '_blank', 'noopener');
+      if (ok) toast.show(ok);
+    } catch (e) { toast.show((e as Error).message); }
+  };
+  if (!t || !t.configured) {
+    return (
+      <div className="box" style={{ padding: '16px 20px', display: 'flex', flexDirection: 'column', gap: 8 }}>
+        <span>El equipo se conecta con un proyecto de Firebase (plan gratuito) y tu cuenta de Gmail.</span>
+        <span className="meta">Falta la sección <span className="mono">team</span> en <span className="mono">office.config.json</span>. Los pasos están en <span className="mono">docs/rediseno/firebase-setup.md</span>. Mientras, todo sigue funcionando en tu máquina.</span>
+      </div>
+    );
+  }
+  if (!t.signedIn) {
+    return (
+      <div className="box" style={{ padding: '16px 20px', display: 'flex', gap: 12, alignItems: 'center', flexWrap: 'wrap' }}>
+        <span style={{ flexGrow: 1 }}>Conecta esta máquina con tu cuenta de Google para ver al equipo y compartir tus corridas y sesiones.</span>
+        <button type="button" className="btn pri" disabled={!hasToken()} onClick={() => call('login')}>Conectar con Google</button>
+      </div>
+    );
+  }
+  return (
+    <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
+      <div style={{ display: 'flex', gap: 10, alignItems: 'center', flexWrap: 'wrap' }}>
+        <span className="meta" style={{ flexGrow: 1 }}>Conectada como <span className="mono">{t.signedIn}</span>{t.lastSync ? ` · sincronizado ${rel(t.lastSync)}` : ''}{t.error ? ` · error: ${t.error}` : ''}</span>
+        <button type="button" className="btn" disabled={!hasToken()} onClick={() => call('sync', 'Sincronizado')}>Sincronizar ahora</button>
+        <button type="button" className="btn" disabled={!hasToken()} onClick={() => call('logout', 'Desconectada')}>Desconectar</button>
+      </div>
+      <div className="box" style={{ overflowX: 'auto' }}>
+        <table className="f-table">
+          <thead><tr><th>Persona</th><th>Máquina</th><th>Claude</th><th>5 h</th><th>Semana</th><th>Corridas activas</th><th>Visto</th></tr></thead>
+          <tbody>{t.members.map((m) => (
+            <tr key={m.email}>
+              <td>{m.email}</td><td className="mono">{m.machine}</td><td>{m.auth === 'apiKey' ? 'API key' : 'Su plan'}</td>
+              <td className="mono">{pct(m.fiveHour)}</td><td className="mono">{pct(m.sevenDay)}</td><td className="mono">{m.activeRuns}</td><td className="meta">{rel(m.updatedAt)}</td>
+            </tr>
+          ))}</tbody>
+        </table>
+      </div>
+    </div>
+  );
+}
 
 function Meter({ label, pct, resetsAt }: { label: string; pct: number | null; resetsAt: string | null }) {
   const p = pct == null ? null : Math.round(pct * 100);
@@ -58,7 +109,7 @@ export function Uso() {
 
       <section style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
         <h2 className="cap">Equipo</h2>
-        <div className="box empty">Llega en la fase de equipo (F7): cada quien con su plan y su máquina.</div>
+        <Team />
       </section>
     </div>
   );

@@ -20,6 +20,9 @@ Severidad: **alta** (bloquea o da información falsa) · **media** (estorba o co
 | H-11 | F4 | media | Las subtareas corren una tras otra en el mismo worktree. El plan prometía paralelo cuando los archivos no se cruzan | Paralelo con un worktree por subtarea y merge en el integrador, si el tiempo lo justifica |
 | H-12 | F5 | media | La evidencia queda en la carpeta de la corrida, pero todavía no se copia a la rama ni a `features/` del workspace (la decisión fue "en los dos lugares") | Al confirmar el PR: commit de `evidencia/` en la rama y copia al spec del ticket |
 | H-13 | F5 | baja | Los criterios de tipo navegador siempre los verifica una persona | Paso de QA con navegador (chrome-devtools, como la evidencia de AutoImpl) que capture y adjunte |
+| H-14 | F7 | media | La sesión de Firebase de la máquina se guarda en un JSON sin cifrar en `%LOCALAPPDATA%` | Cifrarla con DPAPI, como el token de Jira |
+| H-15 | F7 | media | El equipo se ve como tabla (presencia, uso, corridas activas), pero todavía no hay pantalla para leer las sesiones y corridas de otra persona | Lista y lector de lo que hay en `sessions/` y `runs/` de Firestore |
+| H-16 | F7 | alta | La sincronización con Firebase y las reglas de seguridad están escritas y con pruebas unitarias, pero no se han probado contra un proyecto real (falta crearlo) | Crear el proyecto con `firebase-setup.md`, conectar una máquina y una segunda cuenta, y probar que alguien fuera de la lista no lee nada |
 
 ## Resueltos
 

@@ -1,0 +1,31 @@
+rules_version = '2';
+// Agent Office · team phase. Only the people on the list can read anything; each person writes only their own
+// presence, runs and sessions. Replace the list before deploying (firebase deploy --only firestore:rules).
+service cloud.firestore {
+  match /databases/{database}/documents {
+    function member() {
+      return request.auth != null
+        && request.auth.token.email_verified == true
+        && request.auth.token.email in ['TU_CORREO@gmail.com'];
+    }
+    function mine() { return request.resource.data.owner == request.auth.token.email; }
+    function myId() { return request.auth.token.email.lower().replace('[^a-z0-9]', '_'); }
+
+    match /members/{id} {
+      allow read: if member();
+      allow write: if member() && id == myId() && request.resource.data.email == request.auth.token.email;
+    }
+    match /runs/{id} {
+      allow read: if member();
+      allow create, update: if member() && mine() && (resource == null || resource.data.owner == request.auth.token.email);
+    }
+    match /sessions/{id} {
+      allow read: if member();
+      allow create, update: if member() && mine() && (resource == null || resource.data.owner == request.auth.token.email);
+      match /chunks/{n} {
+        allow read: if member();
+        allow create, update: if member() && mine() && get(/databases/$(database)/documents/sessions/$(id)).data.owner == request.auth.token.email;
+      }
+    }
+  }
+}

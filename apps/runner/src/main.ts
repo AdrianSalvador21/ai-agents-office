@@ -10,7 +10,7 @@ import path from 'node:path';
 import { stratis } from '@office/business-stratis/runner';
 import type { Summary } from '@office/core';
 import type { BusinessRunner, RequestContext } from './business.ts';
-import { OFFICE_ROOT, OFFICE_STATE_DIR } from './config.ts';
+import { OFFICE_ROOT, OFFICE_STATE_DIR, readConfig } from './config.ts';
 import { createConsole, readSkillMeta } from './console.ts';
 import { buildLive } from './live.ts';
 import { createLibrary, prefetch as prefetchBooks } from './library/library.ts';
@@ -20,6 +20,7 @@ import { createV2, storeFile } from './v2/api.ts';
 import { createSessions } from './v2/sessions.ts';
 import { projectDirs } from './v2/importer.ts';
 import { createEngine } from './v2/engine/engine.ts';
+import { createTeam, readTeamConfig } from './v2/team/sync.ts';
 
 const PORT = Number(process.env.PORT) || 4173;
 const HOST = '127.0.0.1';
@@ -46,10 +47,14 @@ const engine = business.flow && business.workspace ? createEngine({
   store, fb: business.flow, claudeBin: konsole.claudeBin, workspace: business.workspace, stateDir: OFFICE_STATE_DIR,
   machine: os.hostname().toLowerCase(), observe: (line) => v2.observe(line), authorized: konsole.authorized, readBody: konsole.readBody,
 }) : undefined;
+const team = createTeam({
+  store, config: readTeamConfig(readConfig()), stateDir: OFFICE_STATE_DIR, origin: ORIGIN,
+  machine: () => v2.machineInfo(), authorized: konsole.authorized, onChange: () => v2.notify(),
+});
 const v2 = createV2({
   store, claudeBin: konsole.claudeBin, cwd: business.cwd, authorized: konsole.authorized, maxConcurrent: 3, sessions, engine,
   importDirs: business.workspace ? projectDirs(business.workspace) : [],
-  activityDir: path.join(OFFICE_STATE_DIR, 'myday', 'v2-activity'),
+  activityDir: path.join(OFFICE_STATE_DIR, 'myday', 'v2-activity'), team,
 });
 const ctx: RequestContext = { authorized: konsole.authorized, readBody: konsole.readBody };
 const library = createLibrary(ctx);
@@ -120,6 +125,7 @@ const server = http.createServer(async (req, res) => {
 
 business.start();
 v2.start();
+team.start();
 setTimeout(() => { prefetchBooks(); }, 5000).unref(); // bookshelf: download the catalog once, in the background
 
 server.listen(PORT, HOST, () => {
@@ -131,4 +137,4 @@ server.listen(PORT, HOST, () => {
   console.log(`La oficina 3D sigue en ${ORIGIN}/?oficina`);
   if (!konsole.claudeBin) console.log('Aviso: no se encontró el CLI de claude; la Consola no podrá iniciar conversaciones.');
 });
-for (const sig of ['SIGINT', 'SIGTERM'] as const) process.on(sig, () => { konsole.shutdown(); sessions.shutdown(); engine?.shutdown(); v2.stop(); store.close(); process.exit(0); });
+for (const sig of ['SIGINT', 'SIGTERM'] as const) process.on(sig, () => { konsole.shutdown(); sessions.shutdown(); engine?.shutdown(); team.stop(); v2.stop(); store.close(); process.exit(0); });

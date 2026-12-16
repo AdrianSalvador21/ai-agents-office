@@ -5,7 +5,7 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { execFile } from 'node:child_process';
-import type { MachineInfo, V2State } from '@office/core';
+import type { MachineInfo, TeamStatus, V2State } from '@office/core';
 import { json, type Req, type Res } from '../util.ts';
 import type { Store } from './store.ts';
 import { isStale, transition } from './flow.ts';
@@ -32,6 +32,8 @@ export interface V2Options {
   importDirs?: string[];
   /** Where the per-day activity summaries for Mi día go (myday/v2-activity). */
   activityDir?: string;
+  /** Team sync (F7): its routes and its status in the state. */
+  team?: { handle(req: Req, res: Res, url: URL): Promise<boolean>; status(): TeamStatus };
 }
 
 /** Local calendar day (YYYY-MM-DD) of an ISO timestamp. */
@@ -43,11 +45,15 @@ export interface V2 {
   handle(req: Req, res: Res, url: URL): Promise<boolean>;
   /** Feed every stream-json line of every Claude run here. */
   observe(line: any, source?: string): void;
+  /** This machine as the state shows it. */
+  machineInfo(): MachineInfo;
+  /** Pushes the state to the open pages now. */
+  notify(): void;
   start(): void;
   stop(): void;
 }
 
-export function createV2({ store, claudeBin, cwd, authorized, maxConcurrent, sessions, engine, importDirs = [], activityDir }: V2Options): V2 {
+export function createV2({ store, claudeBin, cwd, authorized, maxConcurrent, sessions, engine, importDirs = [], activityDir, team }: V2Options): V2 {
   /** What was worked on a day: sessions (yours, app and terminal) and flow runs touched that day. */
   const activityOf = (date: string) => ({
     date,
@@ -75,6 +81,7 @@ export function createV2({ store, claudeBin, cwd, authorized, maxConcurrent, ses
   const state = (): V2State => ({
     generatedAt: new Date().toISOString(), machine, usage: store.latestUsage(), runs: store.listRuns({ limit: 100 }),
     sessions: store.listSessions({ sources: ['app', 'terminal'], limit: 60 }),
+    team: team ? team.status() : null,
   });
 
   // Debounced: a burst of writes (a run step logging several lines) becomes one push.
@@ -109,6 +116,7 @@ export function createV2({ store, claudeBin, cwd, authorized, maxConcurrent, ses
 
   async function handle(req: Req, res: Res, url: URL): Promise<boolean> {
     if (!url.pathname.startsWith('/api/v2/')) return false;
+    if (team && (await team.handle(req, res, url))) return true;
     if (engine && (await engine.handle(req, res, url))) return true;
     if (sessions && (await sessions.handle(req, res, url))) return true;
     const route = url.pathname.slice('/api/v2/'.length);
@@ -179,7 +187,7 @@ export function createV2({ store, claudeBin, cwd, authorized, maxConcurrent, ses
     clients.clear();
   }
 
-  return { handle, observe, start, stop };
+  return { handle, observe, start, stop, machineInfo: () => machine, notify: pushState };
 }
 
 /** Where the local store lives. */

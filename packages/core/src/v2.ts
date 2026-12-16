@@ -99,6 +99,7 @@ export interface V2State {
   runs: Run[];
   /** Most recent sessions (no messages), newest first. */
   sessions: SessionInfo[];
+  team: TeamStatus | null;
 }
 
 // ---------------------------------------------------------------- sessions (F2)
@@ -189,4 +190,19 @@ export interface RunArtifacts {
   diff: string | null;
   pr: { title: string; description: string } | null;
   ledger: string | null;
+}
+
+// ---------------------------------------------------------------- team (F7)
+export interface TeamMember {
+  email: string; machine: string; auth: 'plan' | 'apiKey' | null; claudeVersion: string | null;
+  fiveHour: number | null; sevenDay: number | null; activeRuns: number; updatedAt: string;
+}
+export interface TeamStatus {
+  /** office.config.json has a "team" section. */
+  configured: boolean;
+  /** Email of the person this machine is signed in as, or null. */
+  signedIn: string | null;
+  members: TeamMember[];
+  lastSync: string | null;
+  error: string | null;
 }
