@@ -25,6 +25,8 @@ export interface V2Options {
   maxConcurrent: number;
   /** Session routes (/api/v2/sessions…), handled before the others. */
   sessions?: { handle(req: Req, res: Res, url: URL): Promise<boolean> };
+  /** Flow engine routes (/api/v2/runs…, /api/v2/flows, /api/v2/automation…). */
+  engine?: { handle(req: Req, res: Res, url: URL): Promise<boolean> };
   /** Claude Code project folders whose transcripts are imported as sessions. */
   importDirs?: string[];
 }
@@ -36,7 +38,7 @@ export interface V2 {
   stop(): void;
 }
 
-export function createV2({ store, claudeBin, cwd, authorized, maxConcurrent, sessions, importDirs = [] }: V2Options): V2 {
+export function createV2({ store, claudeBin, cwd, authorized, maxConcurrent, sessions, engine, importDirs = [] }: V2Options): V2 {
   const machine: MachineInfo = { name: os.hostname().toLowerCase(), claudeVersion: null, auth: null, maxConcurrent };
   const clients = new Set<Res>();
   let lastProbe = 0;
@@ -80,6 +82,7 @@ export function createV2({ store, claudeBin, cwd, authorized, maxConcurrent, ses
 
   async function handle(req: Req, res: Res, url: URL): Promise<boolean> {
     if (!url.pathname.startsWith('/api/v2/')) return false;
+    if (engine && (await engine.handle(req, res, url))) return true;
     if (sessions && (await sessions.handle(req, res, url))) return true;
     const route = url.pathname.slice('/api/v2/'.length);
 

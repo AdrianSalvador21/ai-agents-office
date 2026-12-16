@@ -11,14 +11,15 @@ export const STALE_AFTER_MS = 2 * 60_000;
 
 export interface NewRun {
   id: string; key: string; route: RouteId; machine: string; now: string;
-  parentKey?: string | null; automatic?: boolean;
+  parentKey?: string | null; automatic?: boolean; routeChoice?: RouteId | 'auto'; title?: string;
 }
 
 export function createRun(o: NewRun): Run {
   return {
     id: o.id, key: o.key, parentKey: o.parentKey ?? null, route: o.route, steps: [...ROUTES[o.route]],
     state: 'queued', step: null, iteration: 0, machine: o.machine, reason: null, lastFailures: {},
-    automatic: !!o.automatic, createdAt: o.now, updatedAt: o.now, heartbeatAt: null,
+    automatic: !!o.automatic, pending: null, routeChoice: o.routeChoice ?? o.route, branch: null, repo: null, title: o.title ?? o.key,
+    createdAt: o.now, updatedAt: o.now, heartbeatAt: null,
   };
 }
 
@@ -47,7 +48,7 @@ export function transition(run: Run, ev: RunEvent, now: string): Transition {
   switch (ev.type) {
     case 'start':
       if (run.state !== 'queued') return bad('solo una corrida en cola puede arrancar');
-      return next({ state: 'running', step: run.steps[0], iteration: 1, reason: null, heartbeatAt: now });
+      return next({ state: 'running', step: run.steps[0], iteration: 1, reason: null, pending: null, heartbeatAt: now });
 
     case 'stepDone': {
       if (run.state !== 'running' || !run.step) return bad('no hay un paso corriendo');
@@ -67,11 +68,11 @@ export function transition(run: Run, ev: RunEvent, now: string): Transition {
 
     case 'needInput':
       if (run.state !== 'running') return bad('solo una corrida que está corriendo puede pedir una decisión');
-      return next({ state: 'awaiting', reason: ev.reason });
+      return next({ state: 'awaiting', reason: ev.reason, pending: ev.pending ?? null });
 
     case 'answer':
       if (run.state !== 'awaiting') return bad('la corrida no espera una decisión');
-      return next({ state: 'running', reason: null, heartbeatAt: now });
+      return next({ state: 'running', reason: null, pending: null, heartbeatAt: now });
 
     case 'limit':
       if (run.state !== 'running' && run.state !== 'queued') return bad('solo una corrida activa se puede pausar');
@@ -100,7 +101,7 @@ function goBack(run: Run, to: StepId, reason: BackReason, now: string): Transiti
   const prev = run.lastFailures[reason.ref];
   const lastFailures = { ...run.lastFailures, [reason.ref]: sig };
   const stop = (why: string): Transition =>
-    ({ ok: true, run: { ...run, lastFailures, state: 'awaiting', reason: why, updatedAt: now } });
+    ({ ok: true, run: { ...run, lastFailures, state: 'awaiting', reason: why, pending: { kind: 'stop', why }, updatedAt: now } });
   if (prev !== undefined && prev === sig) {
     return stop(`${reason.ref} falló dos veces seguidas igual; el agente no sabe arreglarlo`);
   }

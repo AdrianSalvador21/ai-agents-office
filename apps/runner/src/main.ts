@@ -5,6 +5,7 @@
 // files; everything business-specific (data, routes, skills, personas, pollers) comes from the business.
 import http from 'node:http';
 import fs from 'node:fs';
+import os from 'node:os';
 import path from 'node:path';
 import { stratis } from '@office/business-stratis/runner';
 import type { Summary } from '@office/core';
@@ -18,6 +19,7 @@ import { SqliteStore } from './v2/store.ts';
 import { createV2, storeFile } from './v2/api.ts';
 import { createSessions } from './v2/sessions.ts';
 import { projectDirs } from './v2/importer.ts';
+import { createEngine } from './v2/engine/engine.ts';
 
 const PORT = Number(process.env.PORT) || 4173;
 const HOST = '127.0.0.1';
@@ -40,8 +42,12 @@ const sessions = createSessions({
   store, claudeBin: konsole.claudeBin, root: business.cwd, skillTools: (skill) => readSkillMeta(business.cwd, skill).tools,
   observe: (line) => v2.observe(line), authorized: konsole.authorized, readBody: konsole.readBody, maxRunning: 3,
 });
+const engine = business.flow && business.workspace ? createEngine({
+  store, fb: business.flow, claudeBin: konsole.claudeBin, workspace: business.workspace, stateDir: OFFICE_STATE_DIR,
+  machine: os.hostname().toLowerCase(), observe: (line) => v2.observe(line), authorized: konsole.authorized, readBody: konsole.readBody,
+}) : undefined;
 const v2 = createV2({
-  store, claudeBin: konsole.claudeBin, cwd: business.cwd, authorized: konsole.authorized, maxConcurrent: 3, sessions,
+  store, claudeBin: konsole.claudeBin, cwd: business.cwd, authorized: konsole.authorized, maxConcurrent: 3, sessions, engine,
   importDirs: business.workspace ? projectDirs(business.workspace) : [],
 });
 const ctx: RequestContext = { authorized: konsole.authorized, readBody: konsole.readBody };
@@ -124,4 +130,4 @@ server.listen(PORT, HOST, () => {
   console.log(`La oficina 3D sigue en ${ORIGIN}/?oficina`);
   if (!konsole.claudeBin) console.log('Aviso: no se encontró el CLI de claude; la Consola no podrá iniciar conversaciones.');
 });
-for (const sig of ['SIGINT', 'SIGTERM'] as const) process.on(sig, () => { konsole.shutdown(); sessions.shutdown(); v2.stop(); store.close(); process.exit(0); });
+for (const sig of ['SIGINT', 'SIGTERM'] as const) process.on(sig, () => { konsole.shutdown(); sessions.shutdown(); engine?.shutdown(); v2.stop(); store.close(); process.exit(0); });

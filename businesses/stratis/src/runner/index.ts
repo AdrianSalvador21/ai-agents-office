@@ -15,6 +15,7 @@ import { jira, JIRA_EVERY_MS, jiraBase, mergeJira, phaseOf, pollJira, scopeOf } 
 import { automation, logAction, pollTask, setAutomation, TASK_EVERY_MS, type Action, type Target } from './automation.ts';
 import { KAREN } from './personas.ts';
 import { createMyDay } from './myday/api.ts';
+import { stratisFlow } from './flow.ts';
 
 // Runnable skills (fixed allowlist) and the character that runs each one.
 const RUNNABLE: Record<string, string> = {
@@ -53,6 +54,7 @@ export const stratis: BusinessRunner = {
   cwd: ROOT,
   live: LIVE,
   runnable: RUNNABLE,
+  flow: stratisFlow,
   personas: { karen: KAREN },
 
   summary({ live, feed }) {

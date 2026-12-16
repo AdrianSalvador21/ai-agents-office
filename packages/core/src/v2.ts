@@ -43,6 +43,15 @@ export interface Run {
   /** Last failure signature per ref, to detect the same failure twice in a row. */
   lastFailures: Record<string, string>;
   automatic: boolean;
+  /** What the run waits for while awaiting (null otherwise). */
+  pending: Pending | null;
+  /** Route asked for at start; 'auto' lets enrich decide between rapida and completa. */
+  routeChoice: RouteId | 'auto';
+  /** Branch of the work, once the worktree exists. */
+  branch: string | null;
+  /** Repo slug the work happens in (backoffice, webjobboard…). */
+  repo: string | null;
+  title: string;
   createdAt: string;
   updatedAt: string;
   heartbeatAt: string | null;
@@ -52,7 +61,7 @@ export type RunEvent =
   | { type: 'start' }
   | { type: 'stepDone' }
   | { type: 'goBack'; to: StepId; reason: BackReason }
-  | { type: 'needInput'; reason: string }
+  | { type: 'needInput'; reason: string; pending?: Pending }
   | { type: 'answer' }
   | { type: 'limit'; reason: string }
   | { type: 'lost' }
@@ -133,3 +142,51 @@ export interface SessionMessage {
 }
 
 export interface StartSession { mode: SessionMode; text: string; model?: 'haiku' | 'sonnet' | 'opus' }
+
+// ---------------------------------------------------------------- flows (F3–F5)
+/** What an awaiting run needs from a person. */
+export type Pending =
+  | { kind: 'plan' }
+  | { kind: 'question'; step: StepId; question: string }
+  | { kind: 'findings'; findings: Finding[] }
+  | { kind: 'manual'; criteria: string[] }
+  | { kind: 'stop'; why: string };
+
+export type Severity = 'alta' | 'media' | 'baja';
+export interface Finding { id: string; reviewer: 'seguridad' | 'calidad'; severity: Severity; file: string; line: number | null; title: string; detail: string }
+
+export type CriterionType = 'test' | 'comando' | 'api' | 'navegador' | 'manual';
+export interface Criterion { id: string; titulo: string; tipo: CriterionType; comando?: string; esperado: string; bugSi: string; correDespues?: string[] }
+export interface CriterionResult { id: string; status: 'pasa' | 'falla' | 'pendiente'; exit: number | null; output: string; ts: string; evidence?: string }
+
+export interface Subtask { id: string; title: string; files: string[]; detail: string; status: 'pendiente' | 'hecha' | 'bloqueada'; kind: 'plan' | 'correccion'; reason?: string }
+
+export type Effort = 'low' | 'medium' | 'high' | 'xhigh' | 'max';
+export type ModelId = 'haiku' | 'sonnet' | 'opus';
+export interface StepConfig { model: ModelId; effort: Effort; maxTurns: number }
+export interface FlowConfig {
+  routes: Record<RouteId, Partial<Record<StepId, StepConfig>>>;
+  automation: {
+    enabled: boolean;
+    /** Weekdays only, local hours [start, end). */
+    startHour: number; endHour: number;
+    /** Pause automatic steps when the 5-hour window passes this (0–1). */
+    usageThreshold: number;
+    /** Use ANTHROPIC_API_KEY (--bare) for automatic runs instead of the plan. */
+    useApiKey: boolean;
+  };
+}
+
+/** Everything a run produced, read from its folder. */
+export interface RunArtifacts {
+  enrich: string | null;
+  plan: string | null;
+  ticket: Record<string, unknown> | null;
+  criteria: Criterion[];
+  results: CriterionResult[];
+  subtasks: Subtask[];
+  findings: Finding[];
+  diff: string | null;
+  pr: { title: string; description: string } | null;
+  ledger: string | null;
+}

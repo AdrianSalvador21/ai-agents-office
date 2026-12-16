@@ -59,4 +59,33 @@ export interface BusinessRunner {
   personas: Record<string, Persona>;
   /** Pollers and prefetches; called once when the server starts. */
   start(): void;
+  /** The v2 flow engine's view of this business (repos, guardrails, assigned tickets). */
+  flow?: FlowBusiness;
+}
+
+/** A ticket the automation may pick up (assigned to the person, in the current sprint, not done). */
+export interface AssignedTicket { key: string; summary: string; type: string | null; parent: string | null; status: string | null; labels: string[] }
+
+/**
+ * What the v2 flow engine needs from a business: where its repos are, which branch work starts from, what a change
+ * may never touch, and which tickets are assigned to the person (for the automation).
+ */
+export interface FlowBusiness {
+  /** Repo slug (as the triage labels it, ia-repo-<slug>) -> folder under reposDir. */
+  repos: Record<string, string>;
+  reposDir: string;
+  /** Remote branch new work starts from (origin/<baseBranch>). */
+  baseBranch: string;
+  /** Repos that install with yarn instead of npm. */
+  yarn: string[];
+  /** Files a change may never touch (lockfiles, env, CI, build config). */
+  forbiddenPaths: RegExp;
+  /** Every changed file must match this (e.g. ^src/). */
+  allowedPaths: RegExp;
+  /** Patterns that may not appear in added lines (secrets, new network calls, eval…). */
+  forbiddenAdded: RegExp[];
+  /** Subagent the enrich step delegates the heavy reading to, if the workspace has one. */
+  investigator: string | null;
+  /** Tickets assigned to the person that the automation may pick up. */
+  assigned(): Promise<AssignedTicket[]>;
 }

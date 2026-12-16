@@ -15,7 +15,7 @@ const thread = (status: ConsoleThread['status']): ConsoleThread =>
   ({ id: 't1', skill: 'stratis-spec', char: 'specwriter', arg: 'SED-1540', status, created: '', updated: '2026-12-15T11:00:00-06:00', note: null, turns: 1, cost: 0, running: false, resumable: true });
 const run = (state: Run['state'], key = 'SED-9'): Run => ({
   id: 'r-' + key, key, parentKey: null, route: 'completa', steps: [], state, step: 'qa', iteration: 2, machine: 'adrian-pc', reason: 'C-7 falló dos veces',
-  lastFailures: {}, automatic: true, createdAt: '', updatedAt: '2026-12-15T11:30:00-06:00', heartbeatAt: null,
+  lastFailures: {}, automatic: true, pending: null, routeChoice: 'completa', branch: null, repo: null, title: key, createdAt: '', updatedAt: '2026-12-15T11:30:00-06:00', heartbeatAt: null,
 });
 const v2 = (runs: Run[], pct = 0.1): V2State => ({ sessions: [],
   generatedAt: '', machine: { name: 'pc', claudeVersion: null, auth: 'plan', maxConcurrent: 3 }, runs,
