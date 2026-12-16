@@ -61,7 +61,9 @@ Navegador ──HTTP + SSE──► runner local (apps/runner, 127.0.0.1)
 | Herramientas por paso | `--allowedTools`, `--disallowedTools` y reglas por ruta como `Edit(src/**)`, siempre con `--permission-mode dontAsk` |
 | Límite por paso | `--max-turns`. Los tokens y el costo se suman de cada mensaje `result` del stream (`usage`, `total_cost_usd`; este último es un estimado) |
 | Sin plan | `--bare` con `ANTHROPIC_API_KEY`, sin tocar la sesión de nadie |
-| Llegó al límite del plan | El runner detecta el error, pausa la corrida y la manda a Te necesita. No existe forma oficial de leer cuánto queda del plan |
+| Consumo del plan | **Sí se puede leer** (probado en F0): el stream trae `rate_limit_event` con el uso de la ventana de 5 h y de la semanal. La pantalla de Uso muestra las dos barras, y el runner no arranca una corrida larga si la ventana pasa de un umbral |
+| Llegó al límite del plan | El runner detecta el evento o el error, pausa la corrida y la manda a Te necesita |
+| Cargar solo lo necesario | `--tools` / `--strict-mcp-config` por paso y `STRATIS_OFFICE_AUTO` para que los hooks no cuenten la corrida como tu trabajo. Detalle en `f0-resultados.md` |
 
 **Riesgo de política.** Según lo que encontramos, desde febrero de 2026 Anthropic permite usar la suscripción solo para "uso ordinario" de Claude Code. Prohíbe usarla a través del Agent SDK o de herramientas de terceros. Para mantenernos del lado seguro:
 1. Usamos siempre el CLI oficial, cada quien con su plan y en su máquina. Nunca un servidor central.
@@ -156,10 +158,12 @@ F1 y F2 ya sustituyen el panel actual en el día a día.
 2. **El formato del `.jsonl` cambia.** El importador va aislado y con pruebas, y si falla, falla de forma visible.
 3. **Laptops que se duermen.** Latido, el estado `sin-señal` y "Reanudar en mi máquina".
 4. **Demasiada ceremonia.** La ruta rápida y como máximo 5 hallazgos por revisión.
-5. **El límite del plan a media semana.** Límites por corrida, pausa al chocar y medidores.
+5. **El límite del plan a media semana.** Límites por corrida, pausa al chocar, umbral antes de arrancar y medidores reales con `rate_limit_event`.
 
-## Preguntas abiertas
+## Decisiones tomadas (2026-12-15)
 
-1. **Evidencia:** ¿se sube como commit en la rama del ticket o vive en `features/<…>/evidencia/` del workspace?
-2. ¿Subimos `cleanupPeriodDays`, por ejemplo a 180, en tu configuración de Claude Code?
-3. ¿Cuándo quieres arrancar la fase de equipo? ¿Quién sería la segunda persona en probar?
+1. **Evidencia en los dos lugares:** como commit en la rama del ticket y copiada en `features/<…>/evidencia/` del workspace.
+2. **`cleanupPeriodDays` = 180**, ya configurado.
+3. **La primera prueba es solo con Adrian.** La fase de equipo se decide después.
+4. **El trabajo va en la rama `feature/rediseno-v2`**, en el worktree `ai-agents-office-v2`. `main` conserva la versión actual.
+5. **F0 terminada:** ver `f0-resultados.md`.
