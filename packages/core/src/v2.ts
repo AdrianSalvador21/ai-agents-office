@@ -147,7 +147,7 @@ export interface StartSession { mode: SessionMode; text: string; model?: 'haiku'
 /** What an awaiting run needs from a person. */
 export type Pending =
   | { kind: 'plan' }
-  | { kind: 'question'; step: StepId; question: string }
+  | { kind: 'question'; step: StepId; question: string; options?: string[] }
   | { kind: 'findings'; findings: Finding[] }
   | { kind: 'manual'; criteria: string[] }
   | { kind: 'stop'; why: string };

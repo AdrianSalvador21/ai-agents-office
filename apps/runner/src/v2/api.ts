@@ -1,6 +1,7 @@
 // /api/v2: the state of the v2 app (machine, plan usage, runs), each run's log, a Server-Sent Events stream that
 // pushes the state whenever it changes, and a token-protected usage probe. Plan usage comes from every console
 // conversation (observe) and from the probe; the sweeper marks running runs stale when their machine goes quiet.
+import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { execFile } from 'node:child_process';
@@ -29,6 +30,14 @@ export interface V2Options {
   engine?: { handle(req: Req, res: Res, url: URL): Promise<boolean> };
   /** Claude Code project folders whose transcripts are imported as sessions. */
   importDirs?: string[];
+  /** Where the per-day activity summaries for Mi día go (myday/v2-activity). */
+  activityDir?: string;
+}
+
+/** Local calendar day (YYYY-MM-DD) of an ISO timestamp. */
+export function localDay(iso: string): string {
+  const d = new Date(iso);
+  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
 }
 export interface V2 {
   handle(req: Req, res: Res, url: URL): Promise<boolean>;
@@ -38,7 +47,25 @@ export interface V2 {
   stop(): void;
 }
 
-export function createV2({ store, claudeBin, cwd, authorized, maxConcurrent, sessions, engine, importDirs = [] }: V2Options): V2 {
+export function createV2({ store, claudeBin, cwd, authorized, maxConcurrent, sessions, engine, importDirs = [], activityDir }: V2Options): V2 {
+  /** What was worked on a day: sessions (yours, app and terminal) and flow runs touched that day. */
+  const activityOf = (date: string) => ({
+    date,
+    sessions: store.listSessions({ sources: ['app', 'terminal'], limit: 1000 }).filter((s) => localDay(s.updatedAt) === date || localDay(s.createdAt) === date)
+      .map((s) => ({ id: s.id, title: s.title, key: s.key, mode: s.mode, source: s.source, messages: s.messages, updatedAt: s.updatedAt })),
+    runs: store.listRuns({ limit: 500 }).filter((r) => localDay(r.updatedAt) === date || localDay(r.createdAt) === date)
+      .map((r) => ({ id: r.id, key: r.key, title: r.title, state: r.state, step: r.step, iteration: r.iteration })),
+  });
+  function writeActivity(): void {
+    if (!activityDir) return;
+    try {
+      fs.mkdirSync(activityDir, { recursive: true });
+      for (let i = 0; i < 4; i++) {
+        const date = localDay(new Date(Date.now() - i * 86_400_000).toISOString());
+        fs.writeFileSync(path.join(activityDir, `${date}.json`), JSON.stringify(activityOf(date), null, 1));
+      }
+    } catch { /* Mi día just won't see sessions */ }
+  }
   const machine: MachineInfo = { name: os.hostname().toLowerCase(), claudeVersion: null, auth: null, maxConcurrent };
   const clients = new Set<Res>();
   let lastProbe = 0;
@@ -87,6 +114,11 @@ export function createV2({ store, claudeBin, cwd, authorized, maxConcurrent, ses
     const route = url.pathname.slice('/api/v2/'.length);
 
     if (req.method === 'GET' && route === 'state') { json(res, 200, state()); return true; }
+    if (req.method === 'GET' && route === 'activity') {
+      const q = url.searchParams.get('date') || '';
+      json(res, 200, activityOf(/^\d{4}-\d{2}-\d{2}$/.test(q) ? q : localDay(new Date().toISOString())));
+      return true;
+    }
 
     if (req.method === 'GET' && route === 'stream') {
       res.writeHead(200, { 'Content-Type': 'text/event-stream; charset=utf-8', 'Cache-Control': 'no-store', Connection: 'keep-alive', 'X-Accel-Buffering': 'no' });
@@ -131,7 +163,7 @@ export function createV2({ store, claudeBin, cwd, authorized, maxConcurrent, ses
       if (importing) return; importing = true;
       try { const n = await importSessions(store, importDirs); if (n) console.log(`Sesiones importadas de Claude Code: ${n}`); }
       catch (err) { console.log('No se pudieron importar sesiones:', (err as Error).message); }
-      finally { importing = false; }
+      finally { importing = false; writeActivity(); }
     };
     if (importDirs.length) setTimeout(() => { void runImport(); }, 3000).unref();
     timers = [

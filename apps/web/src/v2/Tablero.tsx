@@ -4,11 +4,20 @@ import type { BoardCard, CardTone } from '@office/business-stratis/web';
 import { boardColumns } from '@office/business-stratis/web';
 import { useStore } from '../app/context.tsx';
 import { summaryStore } from '../state/summary.ts';
-import { useRoute } from './router.ts';
+import { hasToken } from '../lib/util.ts';
+import { href, useRoute } from './router.ts';
+import { startRun } from './runs.ts';
+import { toast, v2Store } from './state.ts';
 
 const DOT: Record<CardTone, string> = { action: 'wait', fail: 'fail', running: 'run', waiting: 'off', idle: '' };
+const LIVE = ['queued', 'running', 'awaiting', 'paused', 'stale'];
 
-function Card({ c }: { c: BoardCard }) {
+function Card({ c, done }: { c: BoardCard; done?: boolean }) {
+  useStore(v2Store);
+  const run = (v2Store.data ? v2Store.data.runs : []).find((r) => r.key === c.key && LIVE.includes(r.state));
+  const start = async () => {
+    try { const r = await startRun(c.key, 'auto'); location.hash = href('corridas', { id: r.id }); } catch (e) { toast.show((e as Error).message); }
+  };
   return (
     <article className={'card ' + c.tone}>
       <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
@@ -18,6 +27,13 @@ function Card({ c }: { c: BoardCard }) {
       <span style={{ fontWeight: 500, lineHeight: 1.4 }}>{c.summary || 'Sin resumen'}</span>
       <span className="card-state"><span className={'dot ' + DOT[c.tone]} />{c.state}</span>
       {c.jiraStatus && <span className="meta">Jira: {c.jiraStatus}</span>}
+      {!done && (
+        <div className="card-actions">
+          {run
+            ? <a className="btn sm" href={href('corridas', { id: run.id })}>Ver corrida · {run.step || run.state}</a>
+            : <button type="button" className="btn sm" disabled={!hasToken()} onClick={start}>Iniciar flujo</button>}
+        </div>
+      )}
     </article>
   );
 }
@@ -59,7 +75,7 @@ export function Tablero() {
         <button type="button" className="btn" style={{ alignSelf: 'flex-start' }} aria-expanded={showDone} onClick={() => setShowDone(!showDone)}>
           {showDone ? 'Ocultar' : 'Ver'} terminados · {done.cards.length}
         </button>
-        {showDone && <div className="live">{done.cards.map((card) => <Card key={card.key} c={card} />)}</div>}
+        {showDone && <div className="live">{done.cards.map((card) => <Card key={card.key} c={card} done />)}</div>}
       </section>
     </div>
   );

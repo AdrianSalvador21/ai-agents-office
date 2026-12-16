@@ -49,6 +49,7 @@ const engine = business.flow && business.workspace ? createEngine({
 const v2 = createV2({
   store, claudeBin: konsole.claudeBin, cwd: business.cwd, authorized: konsole.authorized, maxConcurrent: 3, sessions, engine,
   importDirs: business.workspace ? projectDirs(business.workspace) : [],
+  activityDir: path.join(OFFICE_STATE_DIR, 'myday', 'v2-activity'),
 });
 const ctx: RequestContext = { authorized: konsole.authorized, readBody: konsole.readBody };
 const library = createLibrary(ctx);

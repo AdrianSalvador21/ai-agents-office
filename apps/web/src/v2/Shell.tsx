@@ -13,9 +13,10 @@ import { startSession } from './sessions.ts';
 const NAV: { page: Page; label: string; soon?: string }[] = [
   { page: 'inicio', label: 'Te necesita' },
   { page: 'sesiones', label: 'Sesiones' },
+  { page: 'corridas', label: 'Corridas' },
   { page: 'tablero', label: 'Tablero' },
-  { page: 'flujos', label: 'Flujos', soon: 'F3' },
-  { page: 'midia', label: 'Mi día', soon: 'F6' },
+  { page: 'flujos', label: 'Flujos' },
+  { page: 'midia', label: 'Mi día' },
   { page: 'uso', label: 'Uso y equipo' },
 ];
 
@@ -40,6 +41,7 @@ export async function runAction(a: WorkAction): Promise<void> {
   }
   if (a.act === 'view') { location.hash = href(a.arg as Page); return; }
   if (a.act === 'session') { location.hash = href('sesiones', { id: a.arg }); return; }
+  if (a.act === 'run') { location.hash = href('corridas', { id: a.arg }); return; }
   // Writing the plan or working a ticket now happens in a v2 session; the rest still lives in the office.
   const [char, key] = a.arg.split(':');
   if (a.act === 'console' && key && (char === 'sprint' || char === 'specwriter')) {

@@ -105,6 +105,16 @@ export async function buildContext(date: string): Promise<WorkContext> {
     if (logged.length) lines.push(`- Horas registradas: ${logged.map((b) => `${b.key} ${fmtMin(b.minutes)}${b.activity ? ` [${b.activity}]` : ''}`).join(', ')}`);
     const meets = (p.agenda.items || []).filter((m) => !isRoutine(m) && !m.allDay);
     if (meets.length) lines.push(`- Reuniones: ${meets.map((m) => m.subject).join('; ')}`);
+    // Sessions and flow runs of that day, as the v2 runner leaves them (myday/v2-activity/<date>.json).
+    const v2 = readJson(path.join(MYDAY_DIR, 'v2-activity', `${p.date}.json`)) as { sessions?: { title: string; key: string | null; mode: string }[]; runs?: { key: string; title: string; state: string; step: string | null }[] } | null;
+    if (v2 && v2.sessions && v2.sessions.length) {
+      lines.push(`- Sesiones con Claude: ${v2.sessions.slice(0, 10).map((s) => `${s.key ? s.key + ' ' : ''}"${sanitize(s.title).slice(0, 80)}" (${s.mode})`).join('; ')}`);
+      sources.push({ src: 'SESIONES', text: `${dayLabel(p.date)}: ${v2.sessions.length} sesiones` });
+    }
+    if (v2 && v2.runs && v2.runs.length) {
+      lines.push(`- Corridas del flujo: ${v2.runs.map((r) => `${r.key} ${r.state}${r.step ? ' en ' + r.step : ''}`).join('; ')}`);
+      sources.push({ src: 'CORRIDAS', text: `${dayLabel(p.date)}: ${v2.runs.map((r) => r.key).join(', ')}` });
+    }
     if (acts.length) sources.push({ src: 'ACTIVIDAD', text: `${dayLabel(p.date)}: ${acts.slice(0, 4).map((a) => a.key).join(', ')}` });
     if (p.act.commits) sources.push({ src: 'COMMITS', text: `${p.act.commits} commits el ${dayLabel(p.date)}` });
     if (meets.length) sources.push({ src: 'AGENDA', text: `${dayLabel(p.date)}: ${meets.map((m) => m.subject).join('; ').slice(0, 120)}` });

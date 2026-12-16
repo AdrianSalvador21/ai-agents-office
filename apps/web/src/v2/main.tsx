@@ -9,6 +9,9 @@ import { TeNecesita } from './TeNecesita.tsx';
 import { Tablero } from './Tablero.tsx';
 import { Uso } from './Uso.tsx';
 import { Sesiones } from './Sesiones.tsx';
+import { Corridas } from './Corridas.tsx';
+import { Flujos } from './Flujos.tsx';
+import { MiDia } from './MiDia.tsx';
 import { useRoute, type Page } from './router.ts';
 import { v2Store } from './state.ts';
 
@@ -18,8 +21,6 @@ v2Store.start();
 document.title = 'Agent Office';
 
 const SOON: Partial<Record<Page, { title: string; text: string; phase: string }>> = {
-  flujos: { title: 'Flujos', phase: 'F3', text: 'Rutas rápida y completa, modelo y esfuerzo por paso, autonomía y límites.' },
-  midia: { title: 'Mi día', phase: 'F6', text: 'El daily con lo de ayer, la agenda y las horas. Mientras, sigue en la oficina.' },
 };
 
 function Pronto({ page }: { page: Page }) {
@@ -39,7 +40,7 @@ function App() {
   const { page } = useRoute();
   return (
     <Shell>
-      {page === 'inicio' ? <TeNecesita /> : page === 'tablero' ? <Tablero /> : page === 'uso' ? <Uso /> : page === 'sesiones' ? <Sesiones /> : <Pronto page={page} />}
+      {page === 'inicio' ? <TeNecesita /> : page === 'tablero' ? <Tablero /> : page === 'uso' ? <Uso /> : page === 'sesiones' ? <Sesiones /> : page === 'corridas' ? <Corridas /> : page === 'flujos' ? <Flujos /> : page === 'midia' ? <MiDia /> : <Pronto page={page} />}
     </Shell>
   );
 }

@@ -153,7 +153,10 @@ export function createEngine(o: EngineOptions) {
       await agent(run, step, prompt, { cwd: o.workspace, allowed, addDirs: [runDir] }, signal);
       const out = outOf(run.id, step);
       if (!out) throw new Error(`${step} no dejó su resultado (out/${step}.json)`);
-      if (out.status === 'needs_input') return { type: 'needInput', reason: String(out.question || 'Hay una duda'), pending: { kind: 'question', step, question: String(out.question || '') } };
+      if (out.status === 'needs_input') {
+        const options = Array.isArray(out.options) ? out.options.map((x: unknown) => String(x).slice(0, 300)).filter(Boolean).slice(0, 6) : [];
+        return { type: 'needInput', reason: `Duda en ${step}`, pending: { kind: 'question', step, question: String(out.question || 'Hay una duda que bloquea el paso'), options } };
+      }
 
       if (step === 'enrich') {
         const t = readJson<Out>(file(run.id, 'ticket.json'), {});

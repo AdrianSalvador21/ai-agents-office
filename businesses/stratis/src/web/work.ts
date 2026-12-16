@@ -25,7 +25,7 @@ export const GROUPS: { id: GroupId; title: string; fold?: string }[] = [
   { id: 'terminado', title: 'Terminados', fold: '' },
 ];
 
-export interface WorkAction { label: string; act: 'open' | 'console' | 'pr' | 'view' | 'meeting' | 'session'; arg: string }
+export interface WorkAction { label: string; act: 'open' | 'console' | 'pr' | 'view' | 'meeting' | 'session' | 'run'; arg: string }
 export interface WorkItem {
   key: string;
   t: Ticket | null;

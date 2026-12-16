@@ -82,19 +82,19 @@ function fromRun(r: Run): InboxItem | null {
   const meta = [r.key, r.step ? STEP_NAME[r.step] : null, r.iteration > 1 ? `vuelta ${r.iteration}` : null].filter(Boolean).join(' · ');
   if (r.state === 'awaiting') {
     return { id: 'r:' + r.id, key: r.key, kind: 'decision', tone: 'action', title: r.reason || 'La corrida espera tu decisión', text: '', meta, ts: r.updatedAt,
-      action: { label: 'Abrir la sesión', act: 'open', arg: r.key }, prio: 0 };
+      action: { label: 'Abrir la sesión', act: 'run', arg: r.id }, prio: 0 };
   }
   if (r.state === 'stale') {
     return { id: 'r:' + r.id, key: r.key, kind: 'sin-senal', tone: 'neutral', title: `La máquina ${r.machine} dejó de responder`, text: 'La corrida quedó a medias.', meta, ts: r.heartbeatAt || r.updatedAt,
-      action: { label: 'Reanudar', act: 'open', arg: r.key }, prio: 5 };
+      action: { label: 'Reanudar', act: 'run', arg: r.id }, prio: 5 };
   }
   if (r.state === 'paused') {
     return { id: 'r:' + r.id, key: r.key, kind: 'limite', tone: 'neutral', title: 'Corrida pausada', text: r.reason || '', meta, ts: r.updatedAt,
-      action: { label: 'Reanudar', act: 'open', arg: r.key }, prio: 6 };
+      action: { label: 'Reanudar', act: 'run', arg: r.id }, prio: 6 };
   }
   if (r.state === 'failed') {
     return { id: 'r:' + r.id, key: r.key, kind: 'fallo', tone: 'fail', title: 'La corrida falló', text: r.reason || '', meta, ts: r.updatedAt,
-      action: { label: 'Ver qué pasó', act: 'open', arg: r.key }, prio: 0 };
+      action: { label: 'Ver qué pasó', act: 'run', arg: r.id }, prio: 0 };
   }
   return null;
 }

@@ -16,6 +16,8 @@ export interface StepContext {
 const out = (c: StepContext, name: string) => `${c.runDir}/out/${name}.json`.replace(/\\/g, '/');
 const f = (c: StepContext, name: string) => `${c.runDir}/${name}`.replace(/\\/g, '/');
 const feedback = (c: StepContext) => (c.feedback ? `\n\nIndicación de la persona (tiene prioridad):\n${c.feedback}\n` : '');
+/** How a step asks: the question alone, and the choices apart so the page shows them as buttons. */
+const NEEDS = '{"status":"needs_input","question":"la pregunta, sin las opciones","options":["opción corta 1 (Recomendado)","opción corta 2"]}';
 const RULES = 'Responde en español. Solo escribes dentro de la carpeta de la corrida; no cambias código, Jira ni nada fuera de ella. Si una duda bloquea el trabajo, no inventes: déjala como pregunta.';
 
 export function enrichPrompt(c: StepContext): string {
@@ -26,7 +28,7 @@ export function enrichPrompt(c: StepContext): string {
 3. Busca en ese repo la funcionalidad afectada y revisa context/ y features/ (specs relacionados) del workspace.${c.investigator ? ` Puedes delegar la lectura pesada al subagente ${c.investigator}.` : ''}
 4. Escribe ${f(c, 'enrich.md')} con las secciones: Resumen, Criterios del ticket, Repo y archivos (rutas reales), Specs y contexto relacionados, Dudas abiertas.
 5. Escribe ${f(c, 'ticket.json')}: {"key","parentKey","siblings":[claves],"type","summary","repo": slug o null,"route": "rapida" si es un Error de un solo repo, hasta 3 archivos y sin cambios de API, si no "completa"}.
-6. Escribe ${out(c, 'enrich')}: {"status":"ok"} o {"status":"needs_input","question":"…"} si una duda bloquea.
+6. Escribe ${out(c, 'enrich')}: {"status":"ok"} o, si una duda bloquea, ${NEEDS}.
 ${RULES}${feedback(c)}`;
 }
 
@@ -37,7 +39,7 @@ const PLAN_FILES = (c: StepContext) => `- ${f(c, 'plan.md')}: objetivo, comporta
 export function planPrompt(c: StepContext): string {
   return `Paso PLAN del ticket ${c.key}. Lee ${f(c, 'enrich.md')} y ${f(c, 'ticket.json')} (no vuelvas a investigar lo que ya está ahí) y escribe:
 ${PLAN_FILES(c)}
-- ${out(c, 'plan')}: {"status":"ok","scopeChange": true si el plan toca otro repo, una API o más de lo que pide el ticket} o {"status":"needs_input","question":"…"}.
+- ${out(c, 'plan')}: {"status":"ok","scopeChange": true si el plan toca otro repo, una API o más de lo que pide el ticket} o, si una duda bloquea, ${NEEDS}.
 ${RULES}${feedback(c)}`;
 }
 

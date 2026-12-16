@@ -1,8 +1,8 @@
 // Hash routes (#/tablero?q=SED-1): the page itself always stays at "/", so the relative API paths keep working.
 import { useSyncExternalStore } from 'react';
 
-export type Page = 'inicio' | 'sesiones' | 'tablero' | 'flujos' | 'midia' | 'uso';
-export const PAGES: Page[] = ['inicio', 'sesiones', 'tablero', 'flujos', 'midia', 'uso'];
+export type Page = 'inicio' | 'sesiones' | 'corridas' | 'tablero' | 'flujos' | 'midia' | 'uso';
+export const PAGES: Page[] = ['inicio', 'sesiones', 'corridas', 'tablero', 'flujos', 'midia', 'uso'];
 
 export interface Route { page: Page; params: URLSearchParams }
 
